@@ -8,7 +8,7 @@ const watchtowerSources = [{
     "itemType": 1,
     "isNsfw": false,
     "hasCloudflare": true,
-    "version": "0.3.0",
+    "version": "0.4.0",
     "login": false,
     "forYou": false,
     "dateFormat": "",
@@ -21,8 +21,29 @@ const watchtowerSources = [{
 const BASE_URL = "https://mkissa.to";
 const API_URL = "https://api.mkissa.net/api";
 const GQL_MIN_INTERVAL_MS = 700;
+// The runtime answers a dropped connection with `statusCode: 0` and an empty
+// body (see `JsHttpClient`), so an empty payload is a transport failure, not an
+// empty GraphQL answer. Retry it instead of rendering an empty home.
+const NETWORK_RETRIES = 2;
+const NETWORK_BACKOFF_MS = 400;
+// One batch request per home visit; a short TTL keeps a revisit cheap while
+// letting an explicit pull-to-refresh fetch fresh data.
+const HOME_CACHE_TTL_MS = 60 * 1000;
+const HOME_FAILURE_TTL_MS = 60 * 1000;
+
+// The genres the home layout renders as `category_<genre>` rails. They are part
+// of the single home batch query, so this list must stay in sync with
+// `ui-layouts/mkissa-anime.json`.
+const HOME_GENRES = ["Action", "Fantasy", "Romance", "Comedy", "Sci-Fi", "Slice of Life"];
 
 class DefaultExtension extends MProvider {
+
+    constructor() {
+        super();
+        this._home = null;
+        this._homeLoading = null;
+    }
+
     getBaseUrl() {
         return new SharedPreferences().get("base_url") || BASE_URL;
     }
@@ -34,9 +55,9 @@ class DefaultExtension extends MProvider {
     //
     // The API throttles bursts ("Too many requests, please try again in N
     // seconds"), so calls are serialised behind a minimum interval and retried
-    // once after the advertised delay. A home fires one call per section, and
-    // without the gate the later rails all came back empty.
-    async gql(query, variables) {
+    // once after the advertised delay. `allowPartial` keeps the usable fields
+    // of a multi-alias home query when only some of them failed.
+    async gql(query, variables, allowPartial) {
         const previous = DefaultExtension._chain || Promise.resolve();
         let release;
         DefaultExtension._chain = new Promise((resolve) => (release = resolve));
@@ -44,52 +65,73 @@ class DefaultExtension extends MProvider {
         try {
             const wait = DefaultExtension._nextAt - Date.now();
             if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-            const result = await this.gqlOnce(query, variables);
-            return result;
+            return await this.gqlOnce(query, variables, allowPartial);
         } finally {
             DefaultExtension._nextAt = Date.now() + GQL_MIN_INTERVAL_MS;
             release();
         }
     }
 
-    async gqlOnce(query, variables) {
+    async gqlOnce(query, variables, allowPartial) {
         const base = this.getBaseUrl();
-        const send = async () => {
-            const res = await new Client().post(
-                API_URL,
-                {
-                    "Content-Type": "application/json",
-                    "Accept": "application/json",
-                    "Origin": base,
-                    "Referer": base + "/",
-                    "from-app": "true"
-                },
-                { query, variables }
-            );
+        let networkAttempt = 0;
+        let throttleAttempt = 0;
+        for (;;) {
+            let res = null;
+            try {
+                res = await new Client().post(
+                    API_URL,
+                    {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "Origin": base,
+                        "Referer": base + "/",
+                        "from-app": "true"
+                    },
+                    { query, variables }
+                );
+            } catch (_) {
+                res = null;
+            }
+            const status = res && typeof res.statusCode === "number" ? res.statusCode : 0;
+            const body = res && typeof res.body === "string" ? res.body : "";
+            if (status === 0 || status >= 500 || !body.trim()) {
+                if (networkAttempt < NETWORK_RETRIES) {
+                    networkAttempt += 1;
+                    await new Promise((r) => setTimeout(r, NETWORK_BACKOFF_MS * networkAttempt));
+                    continue;
+                }
+                throw new Error(`[MKissa] API unreachable (HTTP ${status || "no response"})`);
+            }
             let payload;
             try {
-                payload = JSON.parse(res.body || "{}");
+                payload = JSON.parse(body);
             } catch (_) {
+                if (networkAttempt < NETWORK_RETRIES) {
+                    networkAttempt += 1;
+                    await new Promise((r) => setTimeout(r, NETWORK_BACKOFF_MS * networkAttempt));
+                    continue;
+                }
                 throw new Error("[MKissa] API returned invalid JSON");
             }
-            return payload;
-        };
-
-        let payload = await send();
-        const messages = (payload.errors || []).map((e) => e && e.message).filter(Boolean);
-        const throttled = messages.find((m) => /too many requests/i.test(m));
-        if (throttled) {
-            const seconds = parseFloat((throttled.match(/(\d+(?:\.\d+)?)/) || [])[1] || "2");
-            await new Promise((r) => setTimeout(r, Math.min(seconds, 10) * 1000 + 250));
-            payload = await send();
+            const messages = (payload.errors || []).map((e) => e && e.message).filter(Boolean);
+            const throttled = messages.find((m) => /too many requests/i.test(m));
+            if (throttled && throttleAttempt < 2) {
+                throttleAttempt += 1;
+                const seconds = parseFloat((throttled.match(/(\d+(?:\.\d+)?)/) || [])[1] || "2");
+                await new Promise((r) => setTimeout(r, Math.min(seconds, 10) * 1000 + 250));
+                continue;
+            }
+            if (Array.isArray(payload.errors) && payload.errors.length) {
+                if (!allowPartial || !payload.data) {
+                    throw new Error(
+                        "[MKissa] GraphQL error: " +
+                        messages.join("; ")
+                    );
+                }
+            }
+            return payload.data;
         }
-        if (Array.isArray(payload.errors) && payload.errors.length) {
-            throw new Error(
-                "[MKissa] GraphQL error: " +
-                payload.errors.map((e) => e && e.message).filter(Boolean).join("; ")
-            );
-        }
-        return payload.data;
     }
 
     pickTitle(item, titleStyle) {
@@ -105,25 +147,133 @@ class DefaultExtension extends MProvider {
             .toLowerCase();
     }
 
+    // ── Home batch ───────────────────────────────────────────────────────────
+    // The app serialises the extension calls of one source, so the 12-section
+    // home used to issue 12 POSTs paced 700 ms apart. That took ~10 s and the
+    // tail tripped the API's throttle (measured 2026-11-29). GraphQL aliases
+    // answer every rail in one POST (measured 0.5 s / 10 fields); `home()` is
+    // shared by `getPopular`, `getLatestUpdates` and `getCustomList`, so
+    // whichever section the app asks first warms all of them.
+    homeQuery() {
+        const card = "{edges{_id name nativeName englishName thumbnail}}";
+        const rail = (alias, extra) =>
+            `${alias}: shows(search:{query:"",allowAdult:false,allowUnknown:false${extra}},limit:26,countryOrigin:$origin,page:1)${card}`;
+        const popular = (alias, dateRange) =>
+            `${alias}: queryPopular(type:$type,size:26,dateRange:${dateRange},page:1)` +
+            "{recommendations{anyCard{_id name nativeName englishName thumbnail}}}";
+        const fields = [
+            popular("popular", 1),
+            popular("trending", 7),
+            popular("top_week", 30),
+            rail("latest", "")
+        ];
+        for (const genre of HOME_GENRES) {
+            fields.push(rail(
+                this.homeAlias(this.genreListId(genre)),
+                `,genres:["${genre}"]`
+            ));
+        }
+        return `query($type:VaildPopularTypeEnumType!,$origin:VaildCountryOriginEnumType!){${fields.join(" ")}}`;
+    }
+
+    // A GraphQL alias may only contain `[_0-9A-Za-z]`, while a section id is
+    // hyphenated (`category_sci-fi`); both sides go through this.
+    homeAlias(listId) {
+        return String(listId || "").replace(/[^0-9A-Za-z_]/g, "_");
+    }
+
+    genreListId(genre) {
+        return `category_${String(genre || "").toLowerCase().replace(/\s+/g, "-")}`;
+    }
+
+    homePages(data) {
+        const pages = {};
+        const cards = (recommendations) =>
+            (Array.isArray(recommendations) ? recommendations : [])
+                .map((entry) => entry && entry.anyCard)
+                .filter(Boolean);
+        if (data.popular) pages.popular = this.toList(cards(data.popular.recommendations));
+        if (data.trending) pages.trending = this.toList(cards(data.trending.recommendations));
+        if (data.top_week) pages.top_week = this.toList(cards(data.top_week.recommendations));
+        if (data.latest) pages.latest = this.toList(data.latest.edges);
+        for (const genre of HOME_GENRES) {
+            const alias = this.homeAlias(this.genreListId(genre));
+            if (data[alias]) pages[alias] = this.toList(data[alias].edges);
+        }
+        // The layout has no separate feed for these ids: they render the same
+        // catalogue as their source rail.
+        if (pages.popular) {
+            pages.spotlight = { list: pages.popular.list.slice(0, 8), hasNextPage: false };
+            pages.top_rated = pages.popular;
+        }
+        if (pages.latest) pages.new = pages.latest;
+        return pages;
+    }
+
+    // Resolves the whole home with one request. A transport failure is cached
+    // for [HOME_FAILURE_TTL_MS] so the next rail does not replay it; callers
+    // then fall back to their own query.
+    async home() {
+        const now = Date.now();
+        if (this._home) {
+            const ttl = this._home.pages ? HOME_CACHE_TTL_MS : HOME_FAILURE_TTL_MS;
+            if (now - this._home.at < ttl) return this._home.pages;
+        }
+        if (this._homeLoading) return this._homeLoading;
+        this._homeLoading = this.gql(this.homeQuery(), { type: "anime", origin: "ALL" }, true).then(
+            (data) => {
+                this._home = { at: Date.now(), pages: this.homePages(data || {}) };
+                this._homeLoading = null;
+                return this._home.pages;
+            },
+            () => {
+                this._home = { at: Date.now(), pages: null };
+                this._homeLoading = null;
+                return null;
+            }
+        );
+        return this._homeLoading;
+    }
+
     async getPopular(page) {
-        return this.popularWindow(1, page);
+        const p = Number(page) || 1;
+        if (p === 1) {
+            const pages = await this.home();
+            if (pages && pages.popular) return pages.popular;
+        }
+        return this.popularWindow(1, p);
     }
 
     async getLatestUpdates(page) {
-        return await this.search("", page, []);
+        const p = Number(page) || 1;
+        if (p === 1) {
+            const pages = await this.home();
+            if (pages && pages.latest) return pages.latest;
+        }
+        return await this.search("", p, []);
     }
 
     /// Feeds backing the declarative home. Each layout section id gets its own
     /// query so the rails never repeat the same shows, and every
     /// `category_<genre>` id maps to a real genre filter of the same API.
+    /// Page 1 comes from the single [home] request; only a "see all" page
+    /// (page > 1) or an id outside the batch queries the API on its own.
     async getCustomList(listId, page) {
         const id = String(listId || "").trim();
-        if (!id) return this.getPopular(page);
+        const p = Number(page) || 1;
+        if (!id) return this.getPopular(p);
+        if (p === 1) {
+            const pages = await this.home();
+            const hit = pages && pages[this.homeAlias(id)];
+            if (hit) return hit;
+        }
+        return this.fetchRail(id, p);
+    }
 
+    async fetchRail(id, page) {
         if (id.startsWith("category_")) {
             return this.searchByGenre(this.genreFromListId(id), page);
         }
-
         switch (id) {
             case "popular":
             case "spotlight":
@@ -144,17 +294,30 @@ class DefaultExtension extends MProvider {
     }
 
     async popularWindow(dateRange, page) {
-        const data = await this.gql(
-            "query($type:VaildPopularTypeEnumType!,$size:Int!,$dateRange:Int,$page:Int){" +
-            "queryPopular(type:$type,size:$size,dateRange:$dateRange,page:$page){" +
-            "recommendations{anyCard{_id name englishName nativeName thumbnail}}}}",
-            { type: "anime", size: 26, dateRange, page }
-        );
-        return this.toList(
-            ((data && data.queryPopular && data.queryPopular.recommendations) || [])
-                .filter((e) => e && e.anyCard)
-                .map((e) => e.anyCard)
-        );
+        try {
+            const data = await this.gql(
+                "query($type:VaildPopularTypeEnumType!,$size:Int!,$dateRange:Int,$page:Int){" +
+                "queryPopular(type:$type,size:$size,dateRange:$dateRange,page:$page){" +
+                "recommendations{anyCard{_id name englishName nativeName thumbnail}}}}",
+                { type: "anime", size: 26, dateRange, page }
+            );
+            const recommendations = data && data.queryPopular && data.queryPopular.recommendations;
+            if (Array.isArray(recommendations)) {
+                return this.toList(
+                    recommendations
+                        .filter((e) => e && e.anyCard)
+                        .map((e) => e.anyCard)
+                );
+            }
+            // An answer without `recommendations` must not render an empty rail.
+            return await this.search("", page, []);
+        } catch (error) {
+            try {
+                return await this.search("", page, []);
+            } catch (_) {
+                throw error;
+            }
+        }
     }
 
     /// Section ids are lowercase and hyphenated (`category_slice-of-life`), so

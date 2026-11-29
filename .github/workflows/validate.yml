@@ -34,5 +34,7 @@ jobs:
         run: npm run test:allmanga
       - name: Test MKissa manga source
         run: npm run test:mkissa-manga
+      - name: Test MKissa anime source
+        run: npm run test:mkissa-anime
       - name: Test MissAV source
         run: npm run test:missav

@@ -2,12 +2,18 @@
 /**
  * Regression checks for the MKissa manga source.
  *
- * MKissa serves the AllAnime GraphQL schema from api.mkissa.net. The bug being
- * locked down: a GET with the query in the URL is answered `403
- * cf-mitigated: challenge`, so the client must POST the JSON body; covers come
- * back as relative `mcovers/…` paths that only exist as WebP on the
- * youtube-anime CDN (a legacy `.jpg` suffix 404s); and the detail must return
- * both `name` and `imageUrl` so the item does not render as a bare watch row.
+ * MKissa serves the AllAnime GraphQL schema from api.mkissa.net. The bugs being
+ * locked down:
+ *  - a GET with the query in the URL is answered `403 cf-mitigated: challenge`,
+ *    so the client must POST the JSON body;
+ *  - covers come back as relative `mcovers/…` paths that only exist as WebP on
+ *    the youtube-anime CDN (a legacy `.jpg` suffix 404s);
+ *  - the detail must return both `name` and `imageUrl` so the item does not
+ *    render as a bare watch row;
+ *  - the 12-section home must be ONE aliased POST, not 12 paced calls the API
+ *    throttles (measured 2026-11-29: the 11th call in a 2.5 s run is refused);
+ *  - a dropped connection arrives as `statusCode: 0` + empty body and must be
+ *    retried, never parsed as an empty GraphQL payload.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -56,6 +62,29 @@ function loadExtension(response) {
 }
 
 const ok = (data) => ({ statusCode: 200, body: JSON.stringify({ data }) });
+const card = (id, name) => ({
+  _id: id,
+  name: name || id,
+  englishName: name || id,
+  thumbnail: `mcovers/m_tbs/${id}/001.webp`,
+});
+const edges = (prefix, count = 26) =>
+  Array.from({ length: count }, (_, i) => card(`${prefix}${i}`, `${prefix} ${i}`));
+const isHomeBatch = (body) => String(body.query).includes("popular: queryPopular");
+const batchData = (overrides = {}) => ({
+  popular: { recommendations: edges("pop").map((anyCard) => ({ anyCard })) },
+  latest: { edges: edges("latest") },
+  top_rated: { edges: edges("top") },
+  trending: { edges: edges("trend") },
+  new: { newSeries: edges("new", 24) },
+  category_action: { edges: edges("action") },
+  category_romance: { edges: edges("romance") },
+  category_fantasy: { edges: edges("fantasy") },
+  category_comedy: { edges: edges("comedy") },
+  category_drama: { edges: edges("drama") },
+  category_slice_of_life: { edges: edges("slice") },
+  ...overrides,
+});
 
 // ── 1. The source manifest advertises a manga item, not a watch one ────────────
 {
@@ -68,34 +97,25 @@ const ok = (data) => ({ statusCode: 200, body: JSON.stringify({ data }) });
   assert.equal(manifest[0].isManga, true);
   assert.equal(manifest[0].pkgPath, "manga/src/en/mkissa.js");
   assert.equal(manifest[0].apiUrl, API);
+  assert.equal(manifest[0].version, "0.4.0");
 }
 
-// ── 2. Requests are POSTs to the API with the CF-friendly headers ─────────────
+// ── 2. The home is ONE aliased POST with the CF-friendly headers ──────────────
 {
-  const { provider, calls } = loadExtension(
-    ok({
-      queryPopular: {
-        recommendations: Array.from({ length: 26 }, (_, i) => ({
-          anyCard: {
-            _id: `id${i}`,
-            name: `Romaji ${i}`,
-            englishName: `Title ${i}`,
-            thumbnail: `mcovers/m_tbs/id${i}/001.webp`,
-          },
-        })),
-      },
-    }),
+  const { provider, calls } = loadExtension((url, body) =>
+    isHomeBatch(body) ? ok(batchData()) : ok({ mangas: { edges: [] } }),
   );
   const page = await provider.getPopular(1);
 
-  assert.equal(calls.length, 1, "one POST per page");
+  assert.equal(calls.length, 1, "the popular rail comes from the home batch");
   assert.equal(calls[0].url, API);
   assert.equal(calls[0].headers["from-app"], "true");
-  assert.match(String(calls[0].body.query), /queryPopular/);
+  assert.match(String(calls[0].body.query), /popular: queryPopular/);
+  assert.match(String(calls[0].body.query), /top_rated: mangas/);
   assert.equal(calls[0].body.variables.type, "manga");
   assert.equal(page.list.length, 26);
-  assert.equal(page.list[0].name, "Title 0");
-  assert.equal(page.list[0].link, "/manga/id0/romaji-0");
+  assert.equal(page.list[0].name, "pop 0");
+  assert.equal(page.list[0].link, "/manga/pop0/pop-0");
 }
 
 // ── 3. Covers resolve on the CDN; a legacy suffix is rewritten to WebP ────────
@@ -296,123 +316,62 @@ const ok = (data) => ({ statusCode: 200, body: JSON.stringify({ data }) });
   assert.equal(typeof provider.getPageList, "function");
 }
 
-// ── 9. Every home rail id resolves to its own feed ────────────────────────────
+// ── 9. Every home rail id resolves to its own feed from ONE request ───────────
 {
-  const { provider, calls } = loadExtension((url, body) => {
-    const q = String(body.query);
-    if (q.includes("queryPopular")) {
-      return ok({
-        queryPopular: {
-          recommendations: Array.from({ length: 26 }, (_, i) => ({
-            anyCard: {
-              _id: `p${i}`,
-              name: `Popular ${i}`,
-              englishName: `Popular ${i}`,
-              thumbnail: `mcovers/m_tbs/p${i}/001.webp`,
-            },
-          })),
-        },
-      });
-    }
-    if (q.includes("formatHome")) {
-      return ok({
-        formatHome: {
-          newSeries: [
-            { _id: "n1", name: "New One", englishName: "New One", thumbnail: "mcovers/n/1.webp" },
-          ],
-        },
-      });
-    }
-    return ok({
-      mangas: {
-        edges: Array.from({ length: 26 }, (_, i) => ({
-          _id: `r${i}`,
-          name: `Ranked ${i}`,
-          englishName: `Ranked ${i}`,
-          thumbnail: `mcovers/m_tbs/r${i}/001.webp`,
-        })),
-      },
-    });
-  });
-
-  // spotlight is the hero slice of the weekly ranking.
-  const spotlight = await provider.getCustomList("spotlight", 1);
-  assert.equal(spotlight.list.length, 8, "the spotlight is the first 8 of popular");
-  assert.equal(spotlight.hasNextPage, false);
-
-  // popular is the weekly ranking query.
-  const popular = await provider.getCustomList("popular", 1);
-  assert.equal(popular.list.length, 26);
-  assert.equal(calls.at(-1).body.variables.type, "manga");
-
-  // top_rated / trending switch the sortBy of the ranking query.
-  const top = await provider.getCustomList("top_rated", 1);
-  assert.equal(top.list[0].name, "Ranked 0");
-  assert.equal(calls.at(-1).body.variables.search.sortBy, "Top");
-  assert.equal(calls.at(-1).body.variables.search.sortDirection, "DSC");
-
-  const trending = await provider.getCustomList("trending", 1);
-  assert.equal(trending.list.length, 26);
-  assert.equal(calls.at(-1).body.variables.search.sortBy, "Trending");
-
-  // category_<genre> filters the ranking query by genre, case/hyphen-insensitively.
-  const romance = await provider.getCustomList("category_romance", 1);
-  assert.equal(romance.list.length, 26);
-  assert.deepEqual(
-    [...calls.at(-1).body.variables.search.genres],
-    ["Romance"],
+  const { provider, calls } = loadExtension((url, body) =>
+    isHomeBatch(body)
+      ? ok(batchData())
+      : ok({ mangas: { edges: edges("fallback") } }),
   );
 
-  const slice = await provider.getCustomList("category_slice-of-life", 1);
-  assert.deepEqual(
-    [...calls.at(-1).body.variables.search.genres],
-    ["Slice of Life"],
-    "a hyphenated lowercase section id maps to the API's canonical genre",
+  const expected = {
+    spotlight: ["pop 0", 8],
+    popular: ["pop 0", 26],
+    latest: ["latest 0", 26],
+    trending: ["trend 0", 26],
+    top_rated: ["top 0", 26],
+    new: ["new 0", 24],
+    category_action: ["action 0", 26],
+    category_romance: ["romance 0", 26],
+    category_fantasy: ["fantasy 0", 26],
+    category_comedy: ["comedy 0", 26],
+    category_drama: ["drama 0", 26],
+    "category_slice-of-life": ["slice 0", 26],
+  };
+  for (const [id, [firstName, length]] of Object.entries(expected)) {
+    const page = await provider.getCustomList(id, 1);
+    assert.equal(page.list.length, length, `${id} length`);
+    assert.equal(page.list[0].name, firstName, `${id} reads its own feed`);
+  }
+  assert.equal(calls.length, 1, "twelve rails cost one POST");
+  assert.equal(
+    (await provider.getCustomList("spotlight", 1)).hasNextPage,
+    false,
+    "the spotlight is a slice, not a page",
   );
-  assert.equal(slice.list.length, 26);
 
-  // new is the site's new-series rail.
-  const fresh = await provider.getCustomList("new", 1);
-  assert.equal(fresh.list[0].name, "New One");
-  assert.match(String(calls.at(-1).body.query), /formatHome/);
-
-  // An unknown id falls back to the latest updates (the plain search query).
-  const fallback = await provider.getCustomList("something-else", 1);
-  assert.equal(fallback.list.length, 26);
-  assert.equal(calls.at(-1).body.variables.search.query, "");
-  assert.equal(calls.at(-1).body.variables.search.sortBy, undefined);
+  // A "see all" page leaves the batch and queries that rail on its own.
+  const page2 = await provider.getCustomList("category_action", 2);
+  assert.equal(calls.length, 2);
+  assert.deepEqual([...calls.at(-1).body.variables.search.genres], ["Action"]);
+  assert.equal(calls.at(-1).body.variables.page, 2);
+  assert.equal(page2.list[0].name, "fallback 0");
 }
 
-// ── 10. A rail is memoised, and a throttled call is retried ────────────────────
+// ── 10. The home batch is memoised, and a throttled call is retried ───────────
 {
-  let popularCalls = 0;
-  const { provider, calls, timers } = loadExtension((url, body) => {
-    const q = String(body.query);
-    if (q.includes("queryPopular")) {
-      popularCalls += 1;
-      return ok({
-        queryPopular: {
-          recommendations: Array.from({ length: 26 }, (_, i) => ({
-            anyCard: {
-              _id: `p${i}`,
-              name: `Popular ${i}`,
-              englishName: `Popular ${i}`,
-              thumbnail: `mcovers/m_tbs/p${i}/001.webp`,
-            },
-          })),
-        },
-      });
-    }
-    return ok({ mangas: { edges: [] } });
+  let batchCalls = 0;
+  const { provider } = loadExtension((url, body) => {
+    if (isHomeBatch(body)) batchCalls += 1;
+    return ok(batchData());
   });
 
-  // The same rail id is served from the cache: one network call for two reads.
   await provider.getCustomList("popular", 1);
-  await provider.getCustomList("popular", 1);
-  assert.equal(popularCalls, 1, "a memoised rail is not re-requested");
+  await provider.getCustomList("latest", 1);
+  await provider.getPopular(1);
+  await provider.getLatestUpdates(1);
+  assert.equal(batchCalls, 1, "four section reads share one home request");
 
-  // A throttled response is retried after the delay the API advertises, then the
-  // successful payload is returned.
   let attempt = 0;
   const throttled = loadExtension(() => {
     attempt += 1;
@@ -424,16 +383,10 @@ const ok = (data) => ({ statusCode: 200, body: JSON.stringify({ data }) });
         }),
       };
     }
-    return ok({
-      mangas: {
-        edges: [
-          { _id: "x", name: "Recovered", englishName: "Recovered", thumbnail: "mcovers/x.webp" },
-        ],
-      },
-    });
+    return ok(batchData());
   });
   const page = await throttled.provider.getCustomList("category_action", 1);
-  assert.equal(page.list[0].name, "Recovered", "the retried call returns the payload");
+  assert.equal(page.list[0].name, "action 0", "the retried call returns the payload");
   assert.equal(throttled.calls.length, 2, "one throttled call, then one retry");
   assert.ok(
     throttled.timers.some((ms) => ms >= 8000),
@@ -441,6 +394,45 @@ const ok = (data) => ({ statusCode: 200, body: JSON.stringify({ data }) });
   );
 }
 
+// ── 11. A dropped connection is retried, not read as an empty payload ────────
+{
+  let attempt = 0;
+  const { provider, calls, timers } = loadExtension(() => {
+    attempt += 1;
+    if (attempt === 1) {
+      // What JsHttpClient returns when the socket dies before the headers
+      // arrive: statusCode 0 and no body. The old code parsed it as `{}` and
+      // `getPopular` threw "did not contain recommendations".
+      return {
+        statusCode: 0,
+        body: "",
+        reasonPhrase:
+          "Error: ClientException: Connection closed before full header was received",
+      };
+    }
+    return ok(batchData());
+  });
+
+  const page = await provider.getPopular(1);
+  assert.equal(calls.length, 2, "one failed transport, then one retry");
+  assert.ok(timers.length >= 1, "the retry backs off before resending");
+  assert.equal(page.list.length, 26);
+}
+
+// ── 12. A popular payload without recommendations falls back to the ranking ───
+{
+  const { provider, calls } = loadExtension((url, body) => {
+    const query = String(body.query);
+    if (isHomeBatch(body)) return ok(batchData({ popular: null }));
+    if (query.includes("queryPopular")) return ok({ queryPopular: {} });
+    return ok({ mangas: { edges: edges("ranked") } });
+  });
+
+  const page = await provider.getPopular(1);
+  assert.equal(page.list[0].name, "ranked 0");
+  assert.equal(calls.length, 3, "batch, then popular, then the ranking query");
+}
+
 console.log(
-  "MKissa manga checks passed (manifest, POST client, WebP covers, detail, reader, rails).",
+  "MKissa manga checks passed (manifest, batched home, POST client, WebP covers, detail, reader, rails, retries).",
 );
