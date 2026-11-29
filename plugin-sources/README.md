@@ -14,7 +14,6 @@ Each `plugin.json` therefore points its `repository` field at this catalogue.
 | `spotify/` | `plugins/spotify.smplug` | metadata + audio |
 | `deezer/` | `plugins/deezer.smplug` | metadata + audio |
 | `applemusic/` | `plugins/applemusic.smplug` | metadata |
-| `youtubemusic/` | `plugins/youtubemusic.smplug` | metadata |
 | `flac/` | `plugins/flac.smplug` | audio source |
 | `musicbrainz/` | `plugins/musicbrainz.smplug` | metadata + scrobbling |
 | `youtube-audio/` | `plugins/youtubeaudio.smplug` | audio source |
