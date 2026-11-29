@@ -352,7 +352,6 @@
     "upstream": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/plugins/youtubemusic.smplug",
     "tags": [
       "music",
-      "metadata",
       "multilingual"
     ],
     "addedAt": "2026-07-06"
