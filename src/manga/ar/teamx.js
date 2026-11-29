@@ -7,7 +7,7 @@ const watchtowerSources = [{
     "iconUrl": "https://www.google.com/s2/favicons?sz=256&domain=https://olympustaff.com",
     "typeSource": "single",
     "itemType": 0,
-    "version": "0.0.5",
+    "version": "0.0.6",
     "login": false,
     "forYou": false,
     "isNsfw": false,
@@ -40,7 +40,9 @@ class DefaultExtension extends MProvider {
   }
 
   parseChapterDate(date) {
-    return new Date(date).getTime().toString();
+    if (!date) return "";
+    const time = new Date(date).getTime();
+    return isNaN(time) ? "" : time.toString();
   }
 
   getBaseUrl() {

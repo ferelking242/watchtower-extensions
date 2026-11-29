@@ -44,6 +44,22 @@ NamiComi (FR/EN), HentaiHand (EN), HentaiEra, HentaiZap, Dragon Ball Multiverse.
 - NSFW : fichiers sous `src/nsfw/...`, `"isNsfw": true`, `itemType: 0` pour les
   galeries manga/image.
 
+## Métadonnées de chapitre
+
+La ligne sous le nom du chapitre affiche `date • progression • groupe • taille`.
+`progression` vient de l'app (page lue / position de reprise), `date` et `groupe`
+viennent de l'extension :
+
+- `dateUpload` : epoch **millisecondes** (`String(Date.parse(...))` ou
+  `String(new Date(x).valueOf())`). L'app accepte aussi les secondes, l'ISO 8601
+  et `jj/mm/aaaa`, mais la milliseconde reste le format attendu. Jamais `"0"`
+  ni `"null"` : laisser la clé absente quand la date n'existe pas.
+- `scanlator` : nom du groupe de scantrad. Le laisser vide plutôt que d'inventer
+  un nom pour un agrégateur qui héberge plusieurs équipes.
+
+`npm run audit:chapters` régénère `docs/chapter-metadata.md`, qui liste chaque
+source manga et ce qu'elle fournit ; la CI échoue si le rapport est périmé.
+
 ## Covers : mesurer sans se faire piéger par le rate-limit
 
 Plusieurs extensions (HariManga…) répartissent une même couverture sur

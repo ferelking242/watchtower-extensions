@@ -53,7 +53,7 @@ const watchtowerSources = [{
     "iconUrl": "https://raw.githubusercontent.com/m2k3a/mangayomi-extensions/main/javascript/icon/all.mangadex.png",
     "typeSource": "single",
     "itemType": 0,
-    "version": "0.3.3",
+    "version": "0.3.4",
     "login": true,
     "account": true,
     "favorites": true,
@@ -293,6 +293,7 @@ class DefaultExtension extends MProvider {
             + `&order[publishAt]=desc`
             + `&includeFuturePublishAt=0`
             + `&includeEmptyPages=0`
+            + `&includes[]=scanlation_group`
             + this.blockedGroupParams()
             + this.blockedUploaderParams();
 
@@ -316,7 +317,9 @@ class DefaultExtension extends MProvider {
                 chapterMap[mangaRel.id] = {
                     name: chapName,
                     url: `/chapter/${chap.id}`,
-                    dateUpload: String(new Date(attr.publishAt || 0).valueOf())
+                    dateUpload: String(new Date(attr.publishAt || 0).valueOf()),
+                    scanlator: (chap.relationships || [])
+                        .find(r => r.type === "scanlation_group")?.attributes?.name || ""
                 };
             }
         }

@@ -27,7 +27,8 @@
     "test:mkissa-manga": "node tools/test-mkissa-manga.mjs",
     "test:mkissa-anime": "node tools/test-mkissa-anime.mjs",
     "test:miraculum": "node tools/test-miraculum.mjs",
-    "test:missav": "node tools/test-missav.mjs"
+    "test:missav": "node tools/test-missav.mjs",
+    "audit:chapters": "node tools/audit_chapter_metadata.mjs"
   },
   "engines": {
     "node": ">=18"

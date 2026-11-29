@@ -38,3 +38,10 @@ jobs:
         run: npm run test:mkissa-anime
       - name: Test MissAV source
         run: npm run test:missav
+      - name: Chapter metadata report is up to date
+        run: |
+          npm run audit:chapters
+          git diff --exit-code -- docs/chapter-metadata.md || {
+            echo "docs/chapter-metadata.md is stale — run 'npm run audit:chapters' and commit it." >&2
+            exit 1
+          }
