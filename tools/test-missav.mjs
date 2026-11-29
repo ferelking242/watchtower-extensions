@@ -241,7 +241,11 @@ assert.equal(videos[0].originalUrl, videos[0].url);
 
 // The download headers must look like a cross-site media request: surrit
 // answers 403 to a download that omits Origin / sends a navigation Sec-Fetch.
-assert.ok(videos[0].headers["User-Agent"].includes("Chrome"));
+// The UA must NOT claim to be a browser: Cloudflare compares the declared UA
+// with the TLS fingerprint, and the app's Dart/FFmpeg stacks never match
+// Chrome, so a browser UA earned a 403 on every playlist while the identical
+// request as `libmpv` returned 200.
+assert.equal(videos[0].headers["User-Agent"], "libmpv/2.2.0");
 assert.equal(
   videos[0].headers.Referer,
   "https://missav.ws/en/fc2-ppv-4997309",
@@ -252,22 +256,24 @@ assert.equal(videos[0].headers["Sec-Fetch-Mode"], "cors");
 assert.equal(videos[0].headers["Sec-Fetch-Site"], "cross-site");
 assert.equal(videos[0].headers.Accept, "*/*");
 
-// A refused native request must remain on the app's Client bridge so its
-// Surrit-specific browser fallback can fetch all advertised resolutions.
+// A master the CDN refuses to this client must still yield a playable entry.
+// The extension makes ONE attempt (a retry loop multiplied QuickJS promise
+// continuations on the playback path), then falls back to the variant playlist
+// the page itself exposes in its packed script.
 masterResponse = null;
-masterResponseQueue = [
-  { statusCode: 403, body: "Forbidden" },
-  { statusCode: 200, body: masterPlaylist },
-];
-const browserRecovered = await provider.getVideoList(
-  "https://missav.ws/en/fc2-ppv-4997309",
+masterResponseQueue = [{ statusCode: 403, body: "Forbidden" }];
+const refused = await provider.getVideoList("https://missav.ws/en/fc2-ppv-4997309");
+assert.equal(
+  refused.map((v) => v.quality).join(","),
+  "720p",
+  "a refused variant listing falls back to the page's own variant",
 );
 assert.equal(
-  browserRecovered.map((v) => v.quality).join(","),
-  "1080p,720p,480p,360p",
-  "the Client retry preserves every browser-recovered rendition",
+  refused[0].url,
+  `https://surrit.com/${VIDEO_UUID}/720p/video.m3u8`,
+  "the fallback is the rendition the packed script advertises",
 );
-assert.equal(browserRecovered[0].headers.Referer, "https://missav.ws/en/fc2-ppv-4997309");
+assert.equal(refused[0].headers.Referer, "https://missav.ws/en/fc2-ppv-4997309");
 masterResponseQueue = [];
 
 // A master whose renditions are absolute URLs (the surrit layout) is expanded
@@ -287,9 +293,9 @@ assert.ok(
   "never a placeholder quality",
 );
 
-// A CDN error page is not a playlist: when the master is the only source
-// (a page exposing just the UUID), an error body must yield no rendition at
-// all rather than being parsed into a bogus variant.
+// A CDN error page is not a playlist: an HTML body must never be parsed into
+// bogus renditions. The master itself is still returned as the playable `Auto`
+// entry — mpv expands it on its own stack, which the CDN accepts.
 response = {
   statusCode: 200,
   body: `<img src="https://surrit.com/${VIDEO_UUID}/seek/_0.jpg">`,
@@ -298,18 +304,24 @@ masterResponse = {
   statusCode: 403,
   body: "<html><head><title>Attention Required! | Cloudflare</title></head></html>",
 };
+const blockedMaster = await provider.getVideoList(
+  "https://missav.ws/en/fc2-ppv-4997309",
+);
 assert.equal(
-  (await provider.getVideoList("https://missav.ws/en/fc2-ppv-4997309")).length,
-  0,
-  "an error body yields no fake rendition",
+  blockedMaster.map((v) => v.quality).join(","),
+  "Auto",
+  "an error body yields no fake rendition, only the master entry",
 );
 masterResponse = {
   statusCode: 200,
   body: "<html><head><title>Attention Required! | Cloudflare</title></head></html>",
 };
+const htmlMaster = await provider.getVideoList(
+  "https://missav.ws/en/fc2-ppv-4997309",
+);
 assert.equal(
-  (await provider.getVideoList("https://missav.ws/en/fc2-ppv-4997309")).length,
-  0,
+  htmlMaster.map((v) => v.quality).join(","),
+  "Auto",
   "an HTML error served with 200 is not parsed as a playlist",
 );
 masterResponse = null;
