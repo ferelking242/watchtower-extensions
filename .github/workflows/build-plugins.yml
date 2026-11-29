@@ -62,6 +62,7 @@ jobs:
             | Spotify | [spotify.smplug](https://github.com/${{ github.repository }}/releases/download/plugins-latest/spotify.smplug) |
             | Deezer | [deezer.smplug](https://github.com/${{ github.repository }}/releases/download/plugins-latest/deezer.smplug) |
             | Apple Music | [applemusic.smplug](https://github.com/${{ github.repository }}/releases/download/plugins-latest/applemusic.smplug) |
+            | YouTube Music | [youtubemusic.smplug](https://github.com/${{ github.repository }}/releases/download/plugins-latest/youtubemusic.smplug) |
             | FLAC Music | [flac.smplug](https://github.com/${{ github.repository }}/releases/download/plugins-latest/flac.smplug) |
             | MusicBrainz | [musicbrainz.smplug](https://github.com/${{ github.repository }}/releases/download/plugins-latest/musicbrainz.smplug) |
 

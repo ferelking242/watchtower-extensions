@@ -25,6 +25,7 @@ PLUGINS=(
   "musicbrainz:musicbrainz"
   "spotify:spotify"
   "youtube-audio:youtubeaudio"
+  "youtubemusic:youtubemusic"
 )
 
 FILTER="${1:-}"

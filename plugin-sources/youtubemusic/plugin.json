@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "name": "YouTube Music",
+  "author": "Benisgo",
+  "description": "YouTube Music metadata provider for Watchtower. Browse and search the YouTube Music catalogue without an account.",
+  "entryPoint": "YouTubeMusicMetadataProviderPlugin",
+  "apis": [
+    "localstorage",
+    "timezone"
+  ],
+  "abilities": [
+    "metadata"
+  ],
+  "repository": "https://github.com/ferelking242/watchtower-extensions",
+  "pluginApiVersion": "2.0.0"
+}

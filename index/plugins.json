@@ -673,6 +673,51 @@
         ]
       },
       "zipUrl": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/plugins/deezer.smplug"
+    },
+    {
+      "id": "com.spotube.youtube-music",
+      "name": "YouTube Music",
+      "version": "1.0.0",
+      "author": "Benisgo",
+      "description": "YouTube Music metadata provider for the Watchtower Music Hub.",
+      "longDescription": "Browse and search the YouTube Music catalogue: albums, artists, playlists and tracks. No Google account or WebView login is required.",
+      "icon": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/assets/plugins/youtubemusic.png",
+      "banner": "",
+      "screenshots": [],
+      "category": "music-metadata",
+      "runtime": "hetu",
+      "permissions": [
+        "network",
+        "storage.read",
+        "storage.write"
+      ],
+      "networkAccess": {
+        "allowedDomains": [
+          "*.music.youtube.com",
+          "*.googlevideo.com",
+          "*.googleapis.com"
+        ]
+      },
+      "tags": [
+        "music",
+        "youtube",
+        "metadata",
+        "streaming"
+      ],
+      "license": "MIT",
+      "repository": "https://github.com/ferelking242/watchtower-extensions",
+      "isNsfw": false,
+      "requiresAccount": false,
+      "paywall": "free",
+      "watchtower": {
+        "minVersion": "8.1.0",
+        "apis": [
+          "HTTP",
+          "Storage",
+          "Cache"
+        ]
+      },
+      "zipUrl": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/plugins/youtubemusic.smplug"
     }
   ]
 }

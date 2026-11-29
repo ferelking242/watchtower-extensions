@@ -1,0 +1,48 @@
+import "module:std" as std
+import "module:spotube_plugin" as spotube
+
+import { InnerTubeClient } from './innertube.ht'
+import { SearchEndpoint } from './segments/search.ht'
+import { AlbumEndpoint } from './segments/album.ht'
+import { ArtistEndpoint } from './segments/artist.ht'
+import { BrowseEndpoint } from './segments/browse.ht'
+import { PlaylistEndpoint } from './segments/playlist.ht'
+import { TrackEndpoint } from './segments/track.ht'
+import { UserEndpoint } from './segments/user.ht'
+import { LibraryEndpoint } from './segments/library.ht'
+import { CorePlugin } from './segments/core.ht'
+
+/// YouTube Music metadata provider.
+///
+/// The catalogue (search, albums, artists, playlists, tracks) is read through
+/// the anonymous WEB_REMIX InnerTube client. No account, WebView or session is
+/// used: the plugin only advertises the `metadata` ability.
+class YouTubeMusicMetadataProviderPlugin {
+  var api: InnerTubeClient
+  var library: LibraryEndpoint
+
+  var album: AlbumEndpoint
+  var artist: ArtistEndpoint
+  var browse: BrowseEndpoint
+  var playlist: PlaylistEndpoint
+  var search: SearchEndpoint
+  var track: TrackEndpoint
+  var user: UserEndpoint
+  var core: CorePlugin
+
+  construct () {
+    api = InnerTubeClient()
+    library = LibraryEndpoint(api, null)
+
+    album = AlbumEndpoint(api)
+    artist = ArtistEndpoint(api, library)
+    browse = BrowseEndpoint(api, null)
+    playlist = PlaylistEndpoint(api, library)
+    search = SearchEndpoint(api)
+    track = TrackEndpoint(api, library)
+    user = UserEndpoint(library)
+    core = CorePlugin()
+  }
+}
+
+export { YouTubeMusicMetadataProviderPlugin }
