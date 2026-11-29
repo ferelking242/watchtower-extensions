@@ -57,8 +57,13 @@ viennent de l'extension :
 - `scanlator` : nom du groupe de scantrad. Le laisser vide plutôt que d'inventer
   un nom pour un agrégateur qui héberge plusieurs équipes.
 
+`isFiller`, `thumbnailUrl` et `description` existent aussi sur le chapitre et
+l'app les affiche, mais **aucune** source manga ne les renseigne (mesuré) : les
+deux seuls champs qui valent le travail sont `dateUpload` et `scanlator`.
+
 `npm run audit:chapters` régénère `docs/chapter-metadata.md`, qui liste chaque
-source manga et ce qu'elle fournit ; la CI échoue si le rapport est périmé.
+source manga et les cinq champs qu'elle fournit ; la CI échoue si le rapport est
+périmé.
 
 ## Covers : mesurer sans se faire piéger par le rate-limit
 
