@@ -81,8 +81,11 @@ class DefaultExtension extends MProvider {
   // Headers attached to every media entry returned by getVideoList. They reach
   // both the player and the downloader (M3u8Downloader merges them over its own
   // defaults), so they must describe a cross-site media request and not a page
-  // navigation. Keep the exact video page as Referer: the browser fallback
-  // needs that page to establish the same origin/context as playback.
+  // navigation. The Referer must be the MissAV *page* that hosts the stream:
+  // surrit answers 403 to a request whose Referer is missing, is its own host,
+  // or is any other origin, and 200 to one carrying a missav.ws page. A bare
+  // origin is accepted, so a caller that has no page URL still gets a usable
+  // value instead of a self-referential one.
   //  • the surrit CDN rejects a request whose `Origin` is missing or wrong and
   //    whose `Sec-Fetch-Dest` is `document` instead of `empty` — playback (a
   //    native player request) was tolerated but the downloader got a 403;
@@ -93,8 +96,13 @@ class DefaultExtension extends MProvider {
   //    page itself keeps the WebView UA that solved Cloudflare (see
   //    _siteHeaders); the two never mix — this map is only for surrit/segments.
   getHeaders(url) {
-    const pageUrl = /^https?:\/\//i.test(String(url || ""))
-      ? String(url)
+    // `url` is the *page* the extension was asked about, but callers do pass a
+    // media URL (a retry, a stored entry). Keeping it as Referer made the CDN
+    // see a surrit.com referer, which it refuses exactly like a missing one, so
+    // fall back to the site origin whenever the value is not a MissAV page.
+    const candidate = String(url || "");
+    const pageUrl = /^https?:\/\/(?:[^/]*\.)?missav\.ws(?:[\/:?#]|$)/i.test(candidate)
+      ? candidate
       : BASE_URL + "/" + this._lang();
     return {
       "User-Agent": MEDIA_USER_AGENT,
