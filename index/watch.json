@@ -8030,7 +8030,7 @@
     "typeSource": "single",
     "itemType": 1,
     "version": "1.3.4",
-    "sourceCodeUrl": "https://cdn.jsdelivr.net/gh/ferelking242/watchtower-extensions@5cad0f6c27f8c4e787a4031d6bfb969c6d0e32bc/src/nsfw/watch/ja/missav.js",
+    "sourceCodeUrl": "https://cdn.jsdelivr.net/gh/ferelking242/watchtower-extensions@41742161c564f8cc57170ebc891c59a875b80341/src/nsfw/watch/ja/missav.js",
     "uiLayout": "ui-layouts/missav.json",
     "uiLayoutVersion": "1.2.0",
     "isManga": false,
