@@ -246,6 +246,8 @@
     "upstream": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/plugins/spotify.smplug",
     "tags": [
       "music",
+      "metadata-provider",
+      "audio-provider",
       "multilingual"
     ],
     "addedAt": "2026-07-06"
@@ -272,6 +274,7 @@
     "upstream": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/plugins/flac.smplug",
     "tags": [
       "music",
+      "audio-provider",
       "multilingual"
     ],
     "addedAt": "2026-07-06"
@@ -299,6 +302,8 @@
     "upstream": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/plugins/applemusic.smplug",
     "tags": [
       "music",
+      "metadata-provider",
+      "audio-provider",
       "multilingual"
     ],
     "addedAt": "2026-07-06"
@@ -326,6 +331,8 @@
     "upstream": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/plugins/deezer.smplug",
     "tags": [
       "music",
+      "metadata-provider",
+      "audio-provider",
       "multilingual"
     ],
     "addedAt": "2026-07-06"
@@ -352,6 +359,7 @@
     "upstream": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/plugins/youtubemusic.smplug",
     "tags": [
       "music",
+      "metadata-provider",
       "multilingual"
     ],
     "addedAt": "2026-07-06"
@@ -378,6 +386,7 @@
     "upstream": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/plugins/musicbrainz.smplug",
     "tags": [
       "music",
+      "metadata-provider",
       "multilingual"
     ],
     "addedAt": "2026-07-06"
@@ -586,6 +595,7 @@
     "upstream": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/plugins/jiosaavn.smplug",
     "tags": [
       "music",
+      "audio-provider",
       "multilingual"
     ],
     "addedAt": "2026-11-14"
@@ -613,6 +623,7 @@
     "upstream": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/plugins/dabmusic.smplug",
     "tags": [
       "music",
+      "audio-provider",
       "multilingual"
     ],
     "addedAt": "2026-11-14"

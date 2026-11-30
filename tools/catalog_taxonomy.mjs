@@ -43,6 +43,12 @@ export const CONTENT_TAGS = [
   "hentai",
   "music",
   "game",
+  // Music plugin capabilities. A `.smplug` declares what it provides in
+  // `subCategories` ("Metadata Provider", "Audio Provider"), and the
+  // Marketplace splits its music section on exactly that instead of on the
+  // plugin name.
+  "metadata-provider",
+  "audio-provider",
 ];
 
 /**
@@ -323,6 +329,18 @@ const WATCH_CONTENT_LABELS = {
   "japanese adult video": "jav",
 };
 
+/**
+ * Music plugin capabilities, from the `subCategories` a `.smplug` entry
+ * declares in the index ("Metadata Provider", "Audio Provider").
+ */
+const MUSIC_CONTENT_LABELS = {
+  "metadata provider": "metadata-provider",
+  metadata: "metadata-provider",
+  "audio provider": "audio-provider",
+  "audio source": "audio-provider",
+  audio: "audio-provider",
+};
+
 /** Medium a catalogue's itemType belongs to. */
 export function mediumFor(itemType) {
   const content = ITEM_TYPE_TO_CONTENT[Number(itemType)];
@@ -340,6 +358,7 @@ export function contentTagForLabel(label, itemType) {
   const medium = mediumFor(itemType);
   if (medium === "watch") return WATCH_CONTENT_LABELS[key] ?? null;
   if (medium === "read") return READING_CONTENT_LABELS[key] ?? null;
+  if (medium === "music") return MUSIC_CONTENT_LABELS[key] ?? null;
   return null;
 }
 
@@ -347,6 +366,7 @@ export function contentTagForLabel(label, itemType) {
 export const CONTENT_LABEL_TO_TAG = {
   ...READING_CONTENT_LABELS,
   ...WATCH_CONTENT_LABELS,
+  ...MUSIC_CONTENT_LABELS,
 };
 
 export function isKnownTag(tag) {
