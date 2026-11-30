@@ -10,6 +10,8 @@
     "test:cutiecomics": "node tools/test_cutiecomics.mjs",
     "tags": "node tools/generate_tags.mjs",
     "tags:check": "node tools/generate_tags.mjs --check",
+    "nsfw:fetch": "node tools/fetch_porndude.mjs",
+    "nsfw:metadata": "node tools/generate_nsfw_metadata.mjs",
     "pin": "node tools/pin_sources.mjs --all",
     "pin:check": "node tools/pin_sources.mjs --check --all",
     "test:frenchstream": "node tools/test-frenchstream.mjs",
