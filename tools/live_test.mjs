@@ -48,7 +48,7 @@ class Document {
 
 // ---- HTTP Client (same contract as server.js) --------------------------------
 class Client {
-  async _req(method, url, headers) {
+  async _req(method, url, headers, body) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     try {
@@ -58,7 +58,13 @@ class Client {
         const src = headers.headers ? headers.headers : headers;
         for (const [k, v] of Object.entries(src)) if (v != null) h[k] = v;
       }
-      const res = await fetch(url, { method, headers: h, redirect: "follow", signal: ctrl.signal });
+      const res = await fetch(url, {
+        method,
+        headers: h,
+        body,
+        redirect: "follow",
+        signal: ctrl.signal,
+      });
       const text = await res.text();
       if (process.env.DEBUG) console.error(`[fetch] ${method} ${url.slice(0, 90)} -> ${res.status} len=${text.length}`);
       const hdrs = {};
@@ -75,15 +81,21 @@ class Client {
   async get(url, headers) { return this._req("GET", url, headers); }
   async post(url, first, second) {
     // The app calls post(url, headers, body); older tests used the reverse.
-    const headerFirst = first && typeof first === "object" && !(first instanceof URLSearchParams) &&
-      (second == null || typeof second === "string");
+    // A header map is flat and holds only strings, while a body may be a JSON
+    // object (whose values are objects) — that is what tells the two apart, so
+    // `post(url, headers, {query, variables})` is not sent with the headers as
+    // its body.
+    const isHeaderMap = first && typeof first === "object" &&
+      !(first instanceof URLSearchParams) && !Buffer.isBuffer(first) &&
+      Object.values(first).every((v) => typeof v === "string");
+    const headerFirst = isHeaderMap && second != null;
     let b = headerFirst ? second : first;
     const h = { ...((headerFirst ? first : second) || {}) };
     if (b && typeof b === "object" && !(b instanceof URLSearchParams) && !Buffer.isBuffer(b)) {
       b = JSON.stringify(b);
       if (!h["Content-Type"]) h["Content-Type"] = "application/json";
     }
-    return this._req("POST", url, h);
+    return this._req("POST", url, h, b);
   }
   async head(url, headers) { return this._req("HEAD", url, headers); }
 }
@@ -92,6 +104,8 @@ class SharedPreferences {
   constructor() { this.map = {}; }
   get(k) { return this.map[k] ?? null; }
   set(k, v) { this.map[k] = v; }
+  getString(k, fallback) { return k in this.map ? this.map[k] : fallback; }
+  setString(k, v) { this.map[k] = v; }
   contains(k) { return k in this.map; }
 }
 
@@ -232,7 +246,13 @@ async function runOne(filePath) {
     const ep = detail?.episodes?.[0] || detail?.chapters?.[0] || null;
     const epUrl = ep ? (ep.url || ep.link) : null;
     if (epUrl && LIST_STEP.includes("videos")) {
-      await step("videos", () => ext.getVideoList(epUrl));
+      // A manga source has no streams: the reader pages are the equivalent of
+      // `getVideoList`, and they are what the app opens from a chapter row.
+      if (src.itemType === 0) {
+        await step("pages", () => ext.getPageList(epUrl));
+      } else {
+        await step("videos", () => ext.getVideoList(epUrl));
+      }
     } else if (!epUrl && LIST_STEP.includes("videos")) {
       out.steps.videos = { ok: false, error: "no episode url from detail", result: null };
     }
@@ -249,8 +269,14 @@ function summarize(label, r) {
       sample: r.list?.[0] ? { name: r.list[0].name, url: r.list[0].url, img: (r.list[0].imageUrl || "").slice(0, 100) } : null };
   }
   if (label === "detail") {
-    return { name: (r.name || "").slice(0, 60), episodes: r.episodes?.length ?? 0,
-      ep0: r.episodes?.[0] ? { name: r.episodes[0].name, url: r.episodes[0].url } : null, img: (r.imageUrl || "").slice(0, 100) };
+    const entries = r.episodes || r.chapters || [];
+    return { name: (r.name || "").slice(0, 60), episodes: entries.length,
+      ep0: entries[0] ? { name: entries[0].name, url: entries[0].url, date: entries[0].dateUpload } : null,
+      img: (r.imageUrl || "").slice(0, 100) };
+  }
+  if (label === "pages") {
+    const arr = Array.isArray(r) ? r : [];
+    return { count: arr.length, first: arr[0] ? String(arr[0]).slice(0, 110) : null };
   }
   if (label === "videos") {
     const arr = Array.isArray(r) ? r : [];

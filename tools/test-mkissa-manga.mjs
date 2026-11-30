@@ -31,14 +31,23 @@ const API = "https://api.mkissa.net/api";
 const IMAGE_HEAD = "https://aln.youtube-anime.com";
 const READER_HEAD = "https://ytimgf.youtube-anime.com";
 
-function loadExtension(response) {
+function loadExtension(response, sharedPrefs) {
   const calls = [];
   const timers = [];
+  const prefs = sharedPrefs || new Map();
   const context = {
     MProvider: class {},
+    // The extension keeps chapter dates in SharedPreferences; the mock is a Map
+    // so a test can check what a later call reads back.
     SharedPreferences: class {
-      get() {
-        return null;
+      get(key) {
+        return prefs.has(key) ? prefs.get(key) : null;
+      }
+      getString(key, fallback) {
+        return prefs.has(key) ? prefs.get(key) : fallback;
+      }
+      setString(key, value) {
+        prefs.set(key, value);
       }
     },
     Client: class {
@@ -97,7 +106,7 @@ const batchData = (overrides = {}) => ({
   assert.equal(manifest[0].isManga, true);
   assert.equal(manifest[0].pkgPath, "manga/src/en/mkissa.js");
   assert.equal(manifest[0].apiUrl, API);
-  assert.equal(manifest[0].version, "0.4.0");
+  assert.equal(manifest[0].version, "0.5.1");
 }
 
 // ── 2. The home is ONE aliased POST with the CF-friendly headers ──────────────
@@ -436,3 +445,143 @@ const batchData = (overrides = {}) => ({
 console.log(
   "MKissa manga checks passed (manifest, batched home, POST client, WebP covers, detail, reader, rails, retries).",
 );
+
+// ── 12. Chapter dates come from `chaptersForRead`, two per detail call ────────
+{
+  const router = (url, body) => {
+    const query = String(body.query);
+    if (query.includes("manga(_id:")) {
+      return ok({
+        manga: {
+          name: "Dated",
+          englishName: "Dated",
+          thumbnail: "mcovers/m_tbs/abc/001.webp",
+          availableChaptersDetail: { sub: ["4", "3", "2", "1"], raw: [] },
+          lastChapterDate: {
+            sub: { year: 2026, month: 10, date: 25, hour: 12, minute: 0, second: 0 },
+          },
+          lastChapterInfo: { sub: { chapterString: "4", pictureUrlsProcessed: 24 } },
+        },
+      });
+    }
+    const numbers = [...query.matchAll(/chapterString:"([^"]+)"/g)].map((m) => m[1]);
+    const data = {};
+    numbers.forEach((num, index) => {
+      data[`c${index}`] = {
+        edges: [
+          {
+            uploadDate: {
+              year: 2026,
+              month: 10,
+              date: Number(num),
+              hour: 0,
+              minute: 0,
+              second: 0,
+            },
+          },
+        ],
+      };
+    });
+    return ok(data);
+  };
+
+  const { provider, calls } = loadExtension(router);
+  const detail = await provider.getDetail("/manga/abc/dated");
+  const dates = Object.fromEntries(
+    detail.chapters.map((chapter) => [chapter.name, chapter.dateUpload]),
+  );
+
+  assert.equal(
+    dates["Chapter 4"],
+    String(Date.UTC(2026, 9, 25, 12, 0, 0)),
+    "the newest chapter is dated for free from lastChapterDate",
+  );
+  assert.equal(dates["Chapter 3"], String(Date.UTC(2026, 9, 3)));
+  assert.equal(dates["Chapter 2"], String(Date.UTC(2026, 9, 2)));
+  assert.equal(dates["Chapter 1"], "", "the backfill is bounded, not a 360-call burst");
+  assert.equal(calls.length, 2, "one detail call and one backfill call");
+
+  const backfill = String(calls[1].body.query);
+  assert.match(backfill, /c0: chaptersForRead/);
+  assert.match(backfill, /chapterString:"3"/);
+  assert.match(backfill, /chapterString:"2"/);
+  assert.match(backfill, /translationType:sub/);
+
+  // A second detail inside the cooldown spends no request and still returns
+  // the dates already known.
+  const again = await provider.getDetail("/manga/abc/dated");
+  assert.equal(calls.length, 3, "the second detail spends its own request only");
+  assert.ok(
+    !String(calls[2].body.query).includes("chaptersForRead"),
+    "the backfill cools down between detail calls",
+  );
+  assert.equal(
+    again.chapters.find((chapter) => chapter.name === "Chapter 3").dateUpload,
+    String(Date.UTC(2026, 9, 3)),
+    "cached dates survive a revisit",
+  );
+}
+
+// ── 13. Reading a chapter dates it for free ──────────────────────────────────
+{
+  const router = (url, body) => {
+    const query = String(body.query);
+    if (query.includes("chaptersForRead")) {
+      return ok({
+        chaptersForRead: {
+          edges: [
+            {
+              pictureUrlHead: null,
+              uploadDate: { year: 2026, month: 11, date: 1, hour: 8, minute: 0, second: 0 },
+              pictureUrls: [{ url: "images133/abc/1/sub/1.jpg" }],
+            },
+          ],
+        },
+      });
+    }
+    return ok({
+      manga: {
+        name: "Dated",
+        englishName: "Dated",
+        thumbnail: "mcovers/m_tbs/abc/001.webp",
+        availableChaptersDetail: { sub: ["1"], raw: [] },
+        lastChapterDate: null,
+        lastChapterInfo: null,
+      },
+    });
+  };
+
+  const { provider } = loadExtension(router);
+  await provider.getPageList(
+    JSON.stringify({ mangaId: "abc", chapterString: "1", chapType: "sub" }),
+  );
+  const detail = await provider.getDetail("/manga/abc/dated");
+  assert.equal(
+    detail.chapters[0].dateUpload,
+    String(Date.UTC(2026, 10, 1, 8, 0, 0)),
+    "the date carried by the reader call is remembered for the list",
+  );
+}
+
+// ── N. A batch that cannot reach the API replays the last good home ───────────
+// The home is one request, so one dropped connection used to blank every rail.
+// The payload of the last successful batch is persisted and replayed instead.
+{
+  const prefs = new Map();
+  const warm = loadExtension(
+    (url, body) => (isHomeBatch(body) ? ok(batchData()) : ok({ mangas: { edges: [] } })),
+    prefs,
+  );
+  const first = await warm.provider.getPopular(1);
+  assert.ok(first.list.length > 0, "the warm-up batch renders the home");
+  assert.ok(prefs.has("mkissa_home_snapshot"), "a successful batch is persisted");
+
+  // Every request now fails the way a closed connection does in the app.
+  const dead = loadExtension(() => ({ statusCode: 0, body: "" }), prefs);
+  const trending = await dead.provider.getCustomList("trending", 1);
+  assert.equal(trending.list.length, 26, "the snapshot serves the rail");
+  assert.equal(trending.list[0].name, "trend 0");
+
+  const popular = await dead.provider.getPopular(1);
+  assert.equal(popular.list[0].name, "pop 0", "the hero rail is replayed too");
+}
