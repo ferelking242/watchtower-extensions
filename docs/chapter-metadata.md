@@ -77,7 +77,7 @@ field, which is normal for sites that only publish a link and a title.
 | MangaTaro | en | — | — | — | — | — | `src/manga/en/mangataro.js` |
 | MangaToon | en | — | — | — | — | — | `src/manga/en/mangatoon.js` |
 | ManhwaZ | en | yes | — | — | — | — | `src/manga/en/manhwaz.js` |
-| MKissa | en | — | — | — | — | — | `src/manga/en/mkissa.js` |
+| MKissa | en | yes | — | — | — | — | `src/manga/en/mkissa.js` |
 | NamiComi | en | — | — | — | — | — | `src/manga/en/namicomi.js` |
 | ReadComicOnline | en | yes | — | — | — | — | `src/manga/en/readcomiconline.js` |
 | Toomics | en | — | — | — | — | — | `src/manga/en/toomics.js` |
