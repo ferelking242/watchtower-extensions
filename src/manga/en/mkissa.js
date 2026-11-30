@@ -30,7 +30,18 @@
 // error. GraphQL aliases answer every rail in one POST (measured 0.5 s / 11
 // rails), cached for [HOME_CACHE_TTL_MS]; a transport failure is retried
 // instead of parsed as an empty payload, and a popular payload without
-// recommendations falls back to the ranking query.
+// recommendations falls back to the ranking query, and a batch that cannot
+// reach the API replays the last successful home from SharedPreferences.
+// v0.5.0 — chapter dates. `availableChaptersDetail` only carries chapter
+// numbers; the date lives on `chaptersForRead`, which answers at most THREE
+// chapters per five seconds (measured 2026-11-29: 3 aliases answered, a 6th
+// alias answered "Too many requests, please try again in 5 seconds", and the
+// same batch succeeds after 5 s). A 360-chapter series would need ten minutes
+// of requests, so dates are filled progressively instead of all at once:
+// `lastChapterDate` dates the newest chapter for free, every detail call dates
+// the two newest chapters it has not dated yet, and opening a chapter dates it
+// for free from the response it already fetches. Dates are cached per manga in
+// SharedPreferences, so the list fills in as the series is opened and updated.
 
 const watchtowerSources = [{
     "name": "MKissa",
@@ -43,7 +54,7 @@ const watchtowerSources = [{
     "itemType": 0,
     "isNsfw": false,
     "hasCloudflare": true,
-    "version": "0.4.0",
+    "version": "0.5.1",
     "login": false,
     "forYou": false,
     "dateFormat": "",
@@ -105,6 +116,20 @@ const HOME_FAILURE_TTL_MS = 60 * 1000;
 // The batch is one request, so a short TTL is enough to keep a home visit to a
 // single call while still letting an explicit pull-to-refresh fetch fresh data.
 const HOME_CACHE_TTL_MS = 60 * 1000;
+// One request for the whole home also means one failure blanks every rail, so
+// the last successful payload is persisted: when the batch cannot reach the API
+// the home still renders yesterday's rails instead of twelve error cards.
+const HOME_SNAPSHOT_KEY = "mkissa_home_snapshot";
+const HOME_SNAPSHOT_TTL_MS = 24 * 60 * 60 * 1000;
+
+// Chapter dates are only served by `chaptersForRead`, three chapters per five
+// seconds, so a series is dated progressively: at most [DATE_BATCH] chapters
+// per detail call, no more often than [DATE_BACKFILL_COOLDOWN_MS], and every
+// date is remembered in [DATE_CACHE_KEY] so a revisit never re-requests one.
+const DATE_CACHE_KEY = "mkissa_chapter_dates";
+const DATE_CACHE_SERIES_LIMIT = 16;
+const DATE_BATCH = 2;
+const DATE_BACKFILL_COOLDOWN_MS = 10 * 60 * 1000;
 
 // Genres the home layout renders as `category_<genre>` rails. They are part of
 // the single home batch query, so the list must stay in sync with the layout.
@@ -129,7 +154,7 @@ class DefaultExtension extends MProvider {
     // `allowPartial` keeps the usable fields of a multi-alias home query when
     // only some of them failed: the rest of the home still renders and the
     // missing rails are re-requested one by one.
-    async gql(query, variables, allowPartial) {
+    async gql(query, variables, allowPartial, skipThrottleRetry) {
         return this._serialize(async () => {
             let throttleAttempt = 0;
             let networkAttempt = 0;
@@ -183,7 +208,7 @@ class DefaultExtension extends MProvider {
                     // advertises ("… please try again in 8 seconds"), otherwise
                     // every rail that loses the race renders an error card.
                     const waitMs = this._throttleDelay(payload.errors[0] && payload.errors[0].message);
-                    if (waitMs !== null && throttleAttempt < MAX_THROTTLE_RETRIES) {
+                    if (waitMs !== null && !skipThrottleRetry && throttleAttempt < MAX_THROTTLE_RETRIES) {
                         throttleAttempt += 1;
                         await this._sleep(waitMs);
                         continue;
@@ -401,15 +426,42 @@ class DefaultExtension extends MProvider {
             (data) => {
                 this._home = { at: Date.now(), pages: this.homePages(data || {}) };
                 this._homeLoading = null;
+                this.writeHomeSnapshot(this._home.pages);
                 return this._home.pages;
             },
             () => {
-                this._home = { at: Date.now(), pages: null };
+                this._home = { at: Date.now(), pages: this.readHomeSnapshot() };
                 this._homeLoading = null;
-                return null;
+                return this._home.pages;
             }
         );
         return this._homeLoading;
+    }
+
+    // ── Home snapshot ────────────────────────────────────────────────────────
+    // Best effort: a failed write must never fail the home, and a stale or
+    // corrupt payload is dropped rather than rendered.
+    readHomeSnapshot() {
+        try {
+            const raw = new SharedPreferences().getString(HOME_SNAPSHOT_KEY, "");
+            if (!raw) return null;
+            const snapshot = JSON.parse(raw);
+            if (!snapshot || !snapshot.pages) return null;
+            if (Date.now() - (snapshot.at || 0) > HOME_SNAPSHOT_TTL_MS) return null;
+            return snapshot.pages;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    writeHomeSnapshot(pages) {
+        if (!pages) return;
+        try {
+            new SharedPreferences().setString(
+                HOME_SNAPSHOT_KEY,
+                JSON.stringify({ at: Date.now(), pages })
+            );
+        } catch (_) {}
     }
 
     // ── Popular ──────────────────────────────────────────────────────────────
@@ -513,7 +565,7 @@ class DefaultExtension extends MProvider {
         // (`{sub raw}`) is a GraphQL validation error. Reading it whole returns
         // `{sub:[…], raw:[…]}`.
         const data = await this.gql(
-            "query($id:String!){manga(_id:$id){name englishName nativeName thumbnail description genres status score availableChaptersDetail}}",
+            "query($id:String!){manga(_id:$id){name englishName nativeName thumbnail description genres status score availableChaptersDetail lastChapterDate lastChapterInfo}}",
             { id }
         );
         const manga = data && data.manga;
@@ -538,11 +590,30 @@ class DefaultExtension extends MProvider {
         const chapType = subList.length > 0 ? "sub" : "raw";
 
         const sorted = [...chapNums].sort((a, b) => parseFloat(a) - parseFloat(b));
-        const chapters = sorted.map((chapNum) => ({
-            name: `Chapter ${chapNum}`,
-            url:  JSON.stringify({ mangaId: id, chapterString: String(chapNum), chapType }),
-            dateUpload: ""
-        }));
+
+        const dateCache = this.readDateCache();
+        const dates = dateCache[id] || { at: 0, d: {} };
+        dateCache[id] = dates;
+        // `lastChapterDate` names the newest chapter for free, so the first row
+        // is dated even when the throttled backfill cannot run yet.
+        const lastInfo = manga.lastChapterInfo && manga.lastChapterInfo[chapType];
+        const lastMs = this.uploadDateToMs(
+            manga.lastChapterDate && manga.lastChapterDate[chapType]
+        );
+        if (lastInfo && lastInfo.chapterString != null && lastMs > 0) {
+            dates.d[String(lastInfo.chapterString)] = lastMs;
+        }
+        await this.backfillChapterDates(id, chapType, chapNums, dates);
+        this.writeDateCache(dateCache);
+
+        const chapters = sorted.map((chapNum) => {
+            const ms = dates.d[String(chapNum)];
+            return {
+                name: `Chapter ${chapNum}`,
+                url:  JSON.stringify({ mangaId: id, chapterString: String(chapNum), chapType }),
+                dateUpload: ms ? String(ms) : ""
+            };
+        });
 
         return { name, imageUrl, description, author: "", status, genre, chapters };
     }
@@ -562,13 +633,17 @@ class DefaultExtension extends MProvider {
         const data = await this.gql(
             "query($mangaId:String!,$chapterString:String!,$translationType:VaildTranslationTypeMangaEnumType!){" +
             "chaptersForRead(mangaId:$mangaId,chapterString:$chapterString,translationType:$translationType){" +
-            "edges{pictureUrls pictureUrlHead}}}",
+            "edges{pictureUrls pictureUrlHead uploadDate}}}",
             { mangaId, chapterString, translationType: chapType }
         );
         const edges = data && data.chaptersForRead && data.chaptersForRead.edges;
         if (!Array.isArray(edges) || edges.length === 0) {
             throw new Error("[MKissa] Chapter response did not contain page images");
         }
+        // The reader call already carries the chapter date, so reading a
+        // chapter dates it in the list for free.
+        const chapterMs = this.firstUploadDate(edges);
+        if (chapterMs > 0) this.cacheChapterDate(mangaId, chapterString, chapterMs);
         // `chaptersForRead` answers with several mirrors of the SAME chapter (an
         // `images133/…` edge plus a `file/imghub/…` one). Concatenating them
         // doubles the page count and appends a dead mirror; keep the first edge
@@ -590,6 +665,102 @@ class DefaultExtension extends MProvider {
             throw new Error("[MKissa] Chapter response did not contain page images");
         }
         return pages;
+    }
+
+    // ── Chapter dates ────────────────────────────────────────────────────────
+    // `chaptersForRead` answers at most three chapters per five seconds, so a
+    // series is dated a little at a time; every date is remembered in
+    // SharedPreferences so a revisit never spends a request on a known chapter.
+    readDateCache() {
+        try {
+            const raw = new SharedPreferences().getString(DATE_CACHE_KEY, "");
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === "object") return parsed;
+            }
+        } catch (_) {}
+        return {};
+    }
+
+    writeDateCache(cache) {
+        try {
+            const ids = Object.keys(cache);
+            if (ids.length > DATE_CACHE_SERIES_LIMIT) {
+                ids.sort((a, b) => (cache[a].at || 0) - (cache[b].at || 0));
+                for (const id of ids.slice(0, ids.length - DATE_CACHE_SERIES_LIMIT)) {
+                    delete cache[id];
+                }
+            }
+            new SharedPreferences().setString(DATE_CACHE_KEY, JSON.stringify(cache));
+        } catch (_) {}
+    }
+
+    cacheChapterDate(mangaId, chapterString, ms) {
+        const cache = this.readDateCache();
+        const entry = cache[mangaId] || { at: 0, d: {} };
+        if (entry.d[String(chapterString)] === ms) return;
+        entry.d[String(chapterString)] = ms;
+        cache[mangaId] = entry;
+        this.writeDateCache(cache);
+    }
+
+    async backfillChapterDates(mangaId, chapType, chapNums, entry) {
+        const now = Date.now();
+        if (entry.at && now - entry.at < DATE_BACKFILL_COOLDOWN_MS) return;
+        const missing = chapNums
+            .filter((num) => !entry.d[String(num)])
+            .sort((a, b) => parseFloat(b) - parseFloat(a))
+            .slice(0, DATE_BATCH);
+        if (missing.length === 0) return;
+        const aliases = missing.map((num, index) =>
+            `c${index}: chaptersForRead(mangaId:${JSON.stringify(String(mangaId))},` +
+            `chapterString:${JSON.stringify(String(num))},translationType:${chapType})` +
+            `{edges{uploadDate}}`
+        );
+        let data = null;
+        try {
+            data = await this.gql(`{ ${aliases.join(" ")} }`, {}, true, true);
+        } catch (_) {
+            data = null;
+        }
+        // The stamp is set even when nothing came back: a throttled window must
+        // not be re-spent by the next detail call.
+        entry.at = now;
+        for (let index = 0; index < missing.length; index += 1) {
+            const connection = data && data[`c${index}`];
+            const ms = this.firstUploadDate(connection && connection.edges);
+            if (ms > 0) entry.d[String(missing[index])] = ms;
+        }
+    }
+
+    firstUploadDate(edges) {
+        if (!Array.isArray(edges)) return 0;
+        for (const edge of edges) {
+            const ms = this.uploadDateToMs(edge && edge.uploadDate);
+            if (ms > 0) return ms;
+        }
+        return 0;
+    }
+
+    // `uploadDate` arrives as `{year, month, date, hour, minute, second}` (the
+    // day of the month is `date`); an epoch number or a date string is accepted
+    // too, because the same field is typed differently across the mirrors.
+    uploadDateToMs(value) {
+        if (value == null) return 0;
+        if (typeof value === "object") {
+            const year = value.year, month = value.month, day = value.date;
+            if (!year || !month || !day) return 0;
+            return Date.UTC(
+                year, month - 1, day,
+                value.hour || 0, value.minute || 0, value.second || 0
+            );
+        }
+        if (typeof value === "number") {
+            if (value <= 0) return 0;
+            return value < 1e12 ? value * 1000 : value;
+        }
+        const parsed = Date.parse(String(value));
+        return isNaN(parsed) ? 0 : parsed;
     }
 
     // ── Status parser ────────────────────────────────────────────────────────
