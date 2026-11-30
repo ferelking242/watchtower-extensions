@@ -13,10 +13,12 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  ADULT_TAGS,
   ALL_TAGS,
   CONTENT_TAGS,
   contentTagForLabel,
   GENRE_LABEL_TO_TAG,
+  isAdultTag,
   isKnownTag,
   ITEM_TYPE_TO_CONTENT,
   languageTagFor,
@@ -25,6 +27,7 @@ import {
   orderTags,
   validateTags,
 } from "./catalog_taxonomy.mjs";
+import { validateAdultTags } from "./adult_taxonomy.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 let checks = 0;
@@ -110,6 +113,42 @@ test("a coherent entry validates cleanly", () => {
   );
 });
 
+test("adult tags are known and canonical", () => {
+  for (const tag of ADULT_TAGS) {
+    assert.ok(isKnownTag(tag), `${tag} should be known`);
+    assert.ok(isAdultTag(tag), `${tag} should be an adult tag`);
+    assert.equal(normalizeTag(tag), tag, `${tag} should be canonical`);
+  }
+});
+
+test("an adult tag is rejected on a non-NSFW entry", () => {
+  const problems = validateTags(["watch", "amateur"], {
+    itemType: 1,
+    isNsfw: false,
+  });
+  assert.ok(
+    problems.some((p) => p.includes("non-NSFW entry cannot carry adult tags")),
+    problems.join("; "),
+  );
+});
+
+test("an adult tag is accepted on an NSFW entry", () => {
+  assert.deepEqual(
+    validateTags(["watch", "amateur", "english"], {
+      itemType: 1,
+      isNsfw: true,
+    }),
+    [],
+  );
+});
+
+test("adultTags must be canonical known tags", () => {
+  assert.deepEqual(validateAdultTags(["amateur", "jav"]), []);
+  assert.ok(validateAdultTags(["not-a-tag"]).length > 0);
+  assert.ok(validateAdultTags(["Amateur"]).length > 0);
+  assert.ok(validateAdultTags(["amateur", "amateur"]).length > 0);
+});
+
 test("'Cartoon' means comics on a reading site", () => {
   assert.equal(contentTagForLabel("Cartoon", 0), "comics");
   assert.equal(contentTagForLabel("Cartoon", 2), "comics");
@@ -184,7 +223,10 @@ test("every catalogue entry carries a valid tag list", () => {
   for (const { type, file } of catalogues) {
     const entries = JSON.parse(fs.readFileSync(file, "utf8"));
     for (const entry of entries) {
-      const problems = validateTags(entry.tags, { itemType: entry.itemType });
+      const problems = validateTags(entry.tags, {
+        itemType: entry.itemType,
+        isNsfw: entry.isNsfw,
+      });
       assert.deepEqual(
         problems,
         [],

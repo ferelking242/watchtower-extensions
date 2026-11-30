@@ -40,8 +40,53 @@ export const CONTENT_TAGS = [
   "series",
   "documentary",
   "jav",
+  "hentai",
   "music",
   "game",
+];
+
+/**
+ * Adult-catalogue tags, in display order.
+ *
+ * These describe what an 18+ source actually offers (a production style, an
+ * orientation, a niche). They are a separate axis because they must never leak
+ * onto a family-friendly catalogue: [validateTags] rejects them on an entry
+ * whose `isNsfw` flag is false. The vocabulary is derived from the canonical
+ * categories of The Porn Dude (`tools/adult_taxonomy.mjs`), not from a site's
+ * marketing copy.
+ */
+export const ADULT_TAGS = [
+  "amateur",
+  "anal",
+  "arab",
+  "asian",
+  "bbw",
+  "bdsm",
+  "bisexual",
+  "blowjob",
+  "cams",
+  "cartoon",
+  "cosplay",
+  "creampie",
+  "ebony",
+  "fetish",
+  "gay",
+  "hairy",
+  "indian",
+  "interracial",
+  "latina",
+  "lesbian",
+  "mature",
+  "milf",
+  "onlyfans",
+  "pictures",
+  "pov",
+  "teen",
+  "threesome",
+  "trans",
+  "vintage",
+  "voyeur",
+  "vr",
 ];
 
 /** Canonical genre tags, in display order. */
@@ -110,6 +155,7 @@ export const HEALTH_TAGS = ["dead"];
 
 export const ALL_TAGS = [
   ...CONTENT_TAGS,
+  ...ADULT_TAGS,
   ...GENRE_TAGS,
   ...LANGUAGE_TAGS,
   ...CURATION_TAGS,
@@ -307,6 +353,11 @@ export function isKnownTag(tag) {
   return TAG_SET.has(String(tag || "").trim().toLowerCase());
 }
 
+/** True when `tag` belongs to the adult axis. */
+export function isAdultTag(tag) {
+  return ADULT_TAGS.includes(String(tag || "").trim().toLowerCase());
+}
+
 export function normalizeTag(tag) {
   return String(tag || "").trim().toLowerCase();
 }
@@ -331,7 +382,7 @@ export function orderTags(tags) {
  * Validates a tag list. Returns human-readable problems; an empty array means
  * the list is usable.
  */
-export function validateTags(tags, { itemType } = {}) {
+export function validateTags(tags, { itemType, isNsfw } = {}) {
   const problems = [];
   if (tags === undefined) return problems;
   if (!Array.isArray(tags)) return [`tags must be an array, got ${typeof tags}`];
@@ -353,6 +404,17 @@ export function validateTags(tags, { itemType } = {}) {
     seen.add(tag);
     if (tag !== raw) {
       problems.push(`tag "${raw}" is not canonical (expected "${tag}")`);
+    }
+  }
+  // Adult tags describe an 18+ catalogue. They must never appear on an entry
+  // the catalogue does not flag as NSFW, or a family-friendly shelf could
+  // inherit an adult niche by accident.
+  if (isNsfw === false) {
+    const adult = [...seen].filter(isAdultTag);
+    if (adult.length) {
+      problems.push(
+        `non-NSFW entry cannot carry adult tags: ${adult.join(", ")}`,
+      );
     }
   }
   if (itemType !== undefined && Number.isInteger(itemType)) {

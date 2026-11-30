@@ -35,6 +35,7 @@ import {
   orderTags,
   validateTags,
 } from "./catalog_taxonomy.mjs";
+import { validateAdultTags } from "./adult_taxonomy.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DRY_RUN = process.argv.includes("--dry-run");
@@ -203,6 +204,16 @@ function tagsFor(entry, labels) {
     if (tag) tags.add(tag);
   }
 
+  // Adult niches. `adultTags` is curated evidence produced by
+  // tools/generate_nsfw_metadata.mjs (The Porn Dude root category, brand-name
+  // tokens, notes for sources it does not list). It is only honoured on an
+  // NSFW entry; the validator rejects it anywhere else.
+  if (entry.isNsfw === true) {
+    for (const tag of Array.isArray(entry.adultTags) ? entry.adultTags : []) {
+      tags.add(tag);
+    }
+  }
+
   // Curation. `forYou` is the repository's existing opt-in flag.
   if (entry.forYou === true) tags.add("featured");
 
@@ -319,7 +330,13 @@ for (const type of INDEX_TYPES) {
       }
     }
 
-    for (const problem of validateTags(entry.tags, { itemType: entry.itemType })) {
+    for (const problem of validateAdultTags(entry.adultTags)) {
+      problems.push(`${type}/${entry.name}: ${problem}`);
+    }
+    for (const problem of validateTags(entry.tags, {
+      itemType: entry.itemType,
+      isNsfw: entry.isNsfw,
+    })) {
       problems.push(`${type}/${entry.name}: ${problem}`);
     }
   });

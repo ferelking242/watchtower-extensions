@@ -2341,10 +2341,14 @@
     ],
     "tags": [
       "read",
+      "hentai",
       "french",
       "featured"
     ],
-    "addedAt": "2026-09-02"
+    "addedAt": "2026-09-02",
+    "adultTags": [
+      "hentai"
+    ]
   },
   {
     "name": "FMTeam",
@@ -3700,10 +3704,14 @@
     ],
     "tags": [
       "read",
+      "hentai",
       "french",
       "featured"
     ],
-    "addedAt": "2026-09-02"
+    "addedAt": "2026-09-02",
+    "adultTags": [
+      "hentai"
+    ]
   },
   {
     "name": "Sushi Scan",
@@ -4261,16 +4269,32 @@
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "AsmHentai — hentai doujin reading (18+). Équivalent JS de all.asmhentai (Mihon).",
+    "notes": "AsmHentai.com is a page where doujinshi and other nasty kinds of 2D Japanese pornography are uploaded on a daily basis so you can expect to find a lot…",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
     "hasDRM": false,
     "tags": [
       "read",
+      "hentai",
       "english"
     ],
-    "addedAt": "2026-09-02"
+    "addedAt": "2026-09-02",
+    "adultTags": [
+      "hentai"
+    ],
+    "descriptions": {
+      "en": "AsmHentai.com is a page where doujinshi and other nasty kinds of 2D Japanese pornography are uploaded on a daily basis so you can expect to find a lot…",
+      "fr": "AsmHentai.com est une page où des doujinshi et d'autres types de pornographie japonaise en 2D sont téléchargés quotidiennement.",
+      "es": "AsmHentai.com es una página a la que se sube diariamente doujinshi y toda clase de pornografía japonesa muy guarra en 2D, por lo que puedes…",
+      "de": "AsmHentai.com ist eine Seite, auf der täglich Doujinshi und andere versaute Arten von 2D japanischer Pornografie hochgeladen werden, so dass du…",
+      "it": "AsmHentai.com è un pagina in cui i doujinshi e gli altri generi perversi di pornografia giapponese 2D sono caricati quotidianamente, quindi…",
+      "pt": "Hentai grátis, manga e doujinshi! Isto é o que vais encontrar nas páginas de ASMHentai.com.",
+      "ru": "AsmHentai.com – это сайт, на котором ежедневно загружаются додзинси и другие развратные разновидности японской 2D-порнографии, так что вы можете…",
+      "zh": "免费成人动漫、漫画和同人志！这些都是你能在ASMHentai.com网站上找到的东西。网站的名字让我联想到画出来的大屁股和其它类型的卡通化的性感臀部镜头。他们好像提供各种关于此类成人动漫的内容。但是这也挺好，因为他们把这些内容集中在一起的话，就更方便你查找了。",
+      "es_419": "AsmHentai.com es una página a la que se sube diariamente doujinshi y toda clase de pornografía japonesa muy guarra en 2D, por lo que puedes…",
+      "pt_br": "Hentai grátis, manga e doujinshi! Isto é o que vais encontrar nas páginas de ASMHentai.com."
+    }
   },
   {
     "name": "E-Hentai",
@@ -4287,7 +4311,7 @@
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "E-Hentai galleries (18+). API JSON officielle. Compte recommandé pour contenu complet.",
+    "notes": "E-Hentai.org! Shove 448,155 hentai pornos into a website and what do you get? The awesome E Hentai of course!",
     "login": true,
     "forYou": false,
     "requiresAccount": false,
@@ -4295,9 +4319,25 @@
     "apiUrl": "https://api.e-hentai.org/api.php",
     "tags": [
       "read",
+      "hentai",
       "english"
     ],
-    "addedAt": "2026-09-02"
+    "addedAt": "2026-09-02",
+    "adultTags": [
+      "hentai"
+    ],
+    "descriptions": {
+      "en": "E-Hentai.org! Shove 448,155 hentai pornos into a website and what do you get? The awesome E Hentai of course!",
+      "fr": "E-Hentai.org! Placez 448 155 pornos hentai sur un site web et qu'est-ce que vous obtenez? Le génial E Hentai bien sûr!",
+      "es": "¡E-Hentai.org! ¿Si metes 448 155 cochinadas porno hentai en un sitio web, qué tienes? ¡El impresionante E Hentai, por supuesto!",
+      "de": "Wenn du dir E-Hentai zum ersten Mal anschaust, kann die Seite ziemlich verwirrend aussehen.",
+      "it": "E-Hentai.org! Ficca 448.155 porno hentai in un sito e che cosa ottieni? Lo straordinario E Hentai, naturalmente!",
+      "pt": "E-Hentai.org! Metes 448.155 pornos hentai num site e o que é que sai? O fantástico E-Hentai, claro!",
+      "ru": "E-Hentai.org! Запихните 448 155 хентай-порноматериалов на сайт и что вы получите? Шикарный E Hentai, конечно же!",
+      "zh": "乍一看，E-Hentai是一个让人摸不着头脑的网站。网页上有一个不同成人动漫类别的列表，不过有很多都是日文的，所以如果你不懂日文的话，也没什么用！只要把鼠标放到列表中的链接上，就能看到一个缩略图预览，点进去以后，就能看到很多成人动画及漫画图片。你也可以选择下载这些资源。",
+      "es_419": "¡E-Hentai.org! ¿Si metes 448 155 cochinadas porno hentai en un sitio web, qué tienes? ¡El impresionante E Hentai, por supuesto!",
+      "pt_br": "E-Hentai.org! Metes 448.155 pornos hentai num site e o que é que sai? O fantástico E-Hentai, claro!"
+    }
   },
   {
     "name": "Hentai2Read",
@@ -4314,16 +4354,32 @@
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "Hentai2Read — hentai manga reading (18+)",
+    "notes": "Hentai2Read.com! Hentai 2 Read is your new haven of smutty hentai manga, doujinshi, and much more.",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
     "hasDRM": false,
     "tags": [
       "read",
+      "hentai",
       "english"
     ],
-    "addedAt": "2026-09-02"
+    "addedAt": "2026-09-02",
+    "adultTags": [
+      "hentai"
+    ],
+    "descriptions": {
+      "en": "Hentai2Read.com! Hentai 2 Read is your new haven of smutty hentai manga, doujinshi, and much more.",
+      "fr": "Hentai2Read.com! Hentai 2 Read sera votre nouveau repère pour trouver des mangas cochons, des doujinshis et bien plus.",
+      "es": "¡Hentai2Read.com! Hentai 2 Read es tu nuevo paraíso del porno manga hentai, doujinshi y mucho más.",
+      "de": "Hentai2Read.com! Hentai 2 Read ist dein neuer Hafen für schmutzige Hentai Manga, Doujinshi und vieles mehr.",
+      "it": "Hentai2Read.com! Hentai 2 Read è il tuo nuovo paradiso di manga hentai porno, doujinshi e molto altro ancora.",
+      "pt": "Hentai2Read.com! Hentai 2 Read é o teu novo refúgio para manga hentai, doujinshi, e muito mais.",
+      "ru": "Hentai2Read.com! Hentai 2 Read – это ваша новая гавань порнушной хентай манги, додзинси и много другого.",
+      "zh": "这个网站为贪婪的成人卡通粉们准备了大量的动画及漫画。虽然ThePornDude从来没有真正地喜欢过这个网站提供的内容，但是我还是能理解为什么有这么多人喜欢它们。因为这些漫画里的卡通女人真是太惊人了。这些大胸细腰桃臀的女人简直就是完美...",
+      "es_419": "¡Hentai2Read.com! Hentai 2 Read es tu nuevo paraíso del porno manga hentai, doujinshi y mucho más.",
+      "pt_br": "Hentai2Read.com! Hentai 2 Read é o teu novo refúgio para manga hentai, doujinshi, e muito mais."
+    }
   },
   {
     "name": "HentaiFox",
@@ -4340,16 +4396,32 @@
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "HentaiFox — hentai manga reading (18+)",
+    "notes": "HentaiFox.com! Hentai Fox fans do not fuck around when it comes to their preferred type of porn.",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
     "hasDRM": false,
     "tags": [
       "read",
+      "hentai",
       "english"
     ],
-    "addedAt": "2026-09-02"
+    "addedAt": "2026-09-02",
+    "adultTags": [
+      "hentai"
+    ],
+    "descriptions": {
+      "en": "HentaiFox.com! Hentai Fox fans do not fuck around when it comes to their preferred type of porn.",
+      "fr": "HentaiFox.com! Les fans de Hentai Fox ne déconnent pas avec leur type préféré de porno.",
+      "es": "¡HentaiFox.com! Los fans de Hentai Fox no se andan con tonterías cuando se trata de su tipo de porno preferido.",
+      "de": "HentaiFox.de! Hentai Fox-Fans zickt nicht herum, wenn es um ihre bevorzugte Art von Porno geht.",
+      "it": "HentaiFox.com! I fan di Hentai Fox non hanno tempo da perdere quando si tratta del loro genere di porno preferito.",
+      "pt": "HentaiFox.com! Os fãs do Hentai Fox não brincam quando se trata do seu tipo preferido de pornografia.",
+      "ru": "HentaiFox.com! Поклонники Hentai Fox не мнут сиськи в том, что касается их любимого вида порно.",
+      "zh": "他们说：“HentaiFox是一个免费的同人志及漫画阅读网站，我们有上千部翻译成英文的图集供您免费下载。”我说：HentaiFox.com是一个成人漫画网站，它在一个很棒的界面上为你提供很棒的内容。我是认真的，这个网站是不错。",
+      "es_419": "¡HentaiFox.com! Los fans de Hentai Fox no se andan con tonterías cuando se trata de su tipo de porno preferido.",
+      "pt_br": "HentaiFox.com! Os fãs do Hentai Fox não brincam quando se trata do seu tipo preferido de pornografia."
+    }
   },
   {
     "name": "IMHentai",
@@ -4366,16 +4438,23 @@
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "IMHentai — hentai doujin reading (18+)",
+    "notes": "IMHentai.com! It’s time for you weebs to get your stinky asses over to IM Hentai. They have a massive selection of free doujinshi, hentai mangas,…",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
     "hasDRM": false,
     "tags": [
       "read",
+      "hentai",
       "english"
     ],
-    "addedAt": "2026-09-02"
+    "addedAt": "2026-09-02",
+    "adultTags": [
+      "hentai"
+    ],
+    "descriptions": {
+      "en": "IMHentai.com! It’s time for you weebs to get your stinky asses over to IM Hentai. They have a massive selection of free doujinshi, hentai mangas,…"
+    }
   },
   {
     "name": "Luscious",
@@ -4392,7 +4471,7 @@
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "Luscious — hentai album reader (18+). API GraphQL.",
+    "notes": "Luscious.net is a popular XXX site notable for having a giant collection of drawn XXX manga comics as well as a large number of amateur-drawn image sets.",
     "login": true,
     "forYou": false,
     "requiresAccount": false,
@@ -4400,9 +4479,25 @@
     "apiUrl": "https://www.luscious.net/api/graphql",
     "tags": [
       "read",
+      "hentai",
       "english"
     ],
-    "addedAt": "2026-09-02"
+    "addedAt": "2026-09-02",
+    "adultTags": [
+      "hentai"
+    ],
+    "descriptions": {
+      "en": "Luscious.net is a popular XXX site notable for having a giant collection of drawn XXX manga comics as well as a large number of amateur-drawn image sets.",
+      "fr": "Luscious.net est un site porno populaire connu pour avoir une énorme collection de mangas hentai ainsi qu’un gros nombre de dessins amateurs.",
+      "es": "Luscious.net es un popular sitio XXX, famoso por su inmensa colección de cómics manga porno y por el gran número de series de imágenes dibujadas por…",
+      "de": "Luscious.net ist eine beliebte XXX-Seite, die sich durch eine riesige Sammlung von gezeichneten XXX-Manga-Comics, sowie durch eine große Anzahl…",
+      "it": "Luscious.net è un famoso sito XXX famoso per la sua collezione gigantesca di fumetti manga XXX oltre che per il numero notevole di set…",
+      "pt": "O Luscious.net é um site popular do XXX, notável por ter uma coleção gigante de mangás XXX, bem como um grande número de conjuntos de imagens…",
+      "ru": "Luscious.net – это популярный XXX-сайт, известный гигантской коллекцией нарисованных XXX манга-комиксов, а также огромным числом наборов…",
+      "zh": "Luscious是一个成人动漫图片分享网站，但是第一次来的都看不出这一点。你需要向下滚动网页才能看到网站内容，你会看到不同的成人动漫图片集都以很大的缩略图的形式显示在网页上。随便点击哪个缩略图就能把它放大后欣赏，你也可以把它下载到你的硬盘上。",
+      "es_419": "Luscious.net es un popular sitio XXX, famoso por su inmensa colección de cómics manga porno y por el gran número de series de imágenes dibujadas por…",
+      "pt_br": "O Luscious.net é um site popular do XXX, notável por ter uma coleção gigante de mangás XXX, bem como um grande número de conjuntos de imagens…"
+    }
   },
   {
     "name": "Manhwa18.cc",
@@ -4419,16 +4514,23 @@
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "Manhwa18.cc — manhwa/manga adulte (18+). Équivalent JS de all.manhwa18cc Mihon.",
+    "notes": "The popularity of hentai has grown massively over the last few decades. Now everyone and their mother are flicking their beat to sexy webtoons all…",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
     "hasDRM": false,
     "tags": [
       "read",
+      "hentai",
       "english"
     ],
-    "addedAt": "2026-09-02"
+    "addedAt": "2026-09-02",
+    "adultTags": [
+      "hentai"
+    ],
+    "descriptions": {
+      "en": "The popularity of hentai has grown massively over the last few decades. Now everyone and their mother are flicking their beat to sexy webtoons all…"
+    }
   },
   {
     "name": "Multporn",
@@ -4445,16 +4547,32 @@
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "Multporn — western/hentai comics & doujin (18+). Équivalent JS de all.multporn Mihon.",
+    "notes": "MultPorn has always been something of an outlier on the adult part of the internet.",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
     "hasDRM": false,
     "tags": [
       "read",
+      "hentai",
       "english"
     ],
-    "addedAt": "2026-09-02"
+    "addedAt": "2026-09-02",
+    "adultTags": [
+      "hentai"
+    ],
+    "descriptions": {
+      "en": "MultPorn has always been something of an outlier on the adult part of the internet.",
+      "fr": "MultPorn.net est un site porno gratuit dédié au hentai et aux bandes dessinées qui défie toutes les attentes.",
+      "es": "MultPorn siempre ha sido una especie de caso atípico en la parte para adultos de Internet.",
+      "de": "MultPorn.net ist eine kostenlose Porno-Website mit Schwerpunkt auf Hentai und Comics, die alle Erwartungen übertrifft.",
+      "it": "MultPorn.net è un sito porno gratuito dedicato all'hentai e ai fumetti che va oltre ogni aspettativa.",
+      "pt": "O MultPorn sempre foi uma espécie de exceção no mundo adulto da internet. Embora o principal atrativo sejam, sem dúvida, os quadrinhos pornôs e o…",
+      "ru": "MultPorn.net — это бесплатный порносайт, посвящённый хентай и комиксам, который превосходит все ожидания.",
+      "zh": "在互联网的成人领域，MultPorn 一直是个异类。虽然其主要吸引力无疑在于色情漫画和hentai，但这个网站并没有像我看到的那样，像许多流行的情色艺术网站那样呈现出那种敷衍了事的风格。",
+      "es_419": "MultPorn siempre ha sido una especie de caso atípico en la parte para adultos de Internet.",
+      "pt_br": "O MultPorn sempre foi uma espécie de exceção no mundo adulto da internet. Embora o principal atrativo sejam, sem dúvida, os quadrinhos pornôs e o…"
+    }
   },
   {
     "name": "NHentai",
@@ -4471,7 +4589,7 @@
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "NHentai — premier site de lecture hentai (18+). API JSON officielle.",
+    "notes": "nHentai.net! Do you enjoy porn pics drawn in the style of manga and anime? If that is the kick that gets your rocks off, then n Hentai might be…",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
@@ -4479,9 +4597,25 @@
     "apiUrl": "https://nhentai.net/api",
     "tags": [
       "read",
+      "hentai",
       "english"
     ],
-    "addedAt": "2026-09-02"
+    "addedAt": "2026-09-02",
+    "adultTags": [
+      "hentai"
+    ],
+    "descriptions": {
+      "en": "nHentai.net! Do you enjoy porn pics drawn in the style of manga and anime? If that is the kick that gets your rocks off, then n Hentai might be…",
+      "fr": "nHentai.net! Vous aimez les dessins pornos dessinés dans le style des mangas et des anime?",
+      "es": "n Hentai es una página porno diseñada por los creadores de dos sitios porno relacionados con el tema: Pururin.com y ExHentai.org.",
+      "de": "nHentai.net! Magst du Pornobilder, die im Stil von Manga und Anime gezeichnet sind?",
+      "it": "nHentai.net! Ti piacciano le immagini porno in stile manga e anime? Se questo è quello che te lo fa diventare duro, allora n Hentai potrebbe…",
+      "pt": "nHentai.net! Gostam de fotos de porno desenhadas no estilo de manga e anime? Se isso é que vos satisfaz, então nHentai pode absolutamente ser…",
+      "ru": "nHentai.net! Вам нравятся порнокартинки, нарисованные в стиле хентая или манги? Если это поднимает вашего бойца, то n Hentai – это идеальное место…",
+      "zh": "nHentai是由2个前成人网站的创始人联合成立的一个成人网站，这2个前成人网站分别是 Pururin.com…",
+      "es_419": "n Hentai es una página porno diseñada por los creadores de dos sitios porno relacionados con el tema: Pururin.com y ExHentai.org.",
+      "pt_br": "nHentai.net! Gostam de fotos de porno desenhadas no estilo de manga e anime? Se isso é que vos satisfaz, então nHentai pode absolutamente ser…"
+    }
   },
   {
     "name": "Pururin",
@@ -4505,9 +4639,13 @@
     "hasDRM": false,
     "tags": [
       "read",
+      "hentai",
       "english"
     ],
-    "addedAt": "2026-09-02"
+    "addedAt": "2026-09-02",
+    "adultTags": [
+      "hentai"
+    ]
   },
   {
     "name": "ReadHentai",
@@ -4531,9 +4669,13 @@
     "hasDRM": false,
     "tags": [
       "read",
+      "hentai",
       "english"
     ],
-    "addedAt": "2026-09-02"
+    "addedAt": "2026-09-02",
+    "adultTags": [
+      "hentai"
+    ]
   },
   {
     "name": "Tsumino",
@@ -4558,9 +4700,13 @@
     "apiUrl": "https://www.tsumino.com/api",
     "tags": [
       "read",
+      "hentai",
       "english"
     ],
-    "addedAt": "2026-09-02"
+    "addedAt": "2026-09-02",
+    "adultTags": [
+      "hentai"
+    ]
   },
   {
     "name": "MangaDex (unlocked)",
@@ -4678,9 +4824,13 @@
     "apiUrl": "https://api.mangalib.me/api",
     "tags": [
       "read",
+      "hentai",
       "russian"
     ],
-    "addedAt": "2026-09-02"
+    "addedAt": "2026-09-02",
+    "adultTags": [
+      "hentai"
+    ]
   },
   {
     "name": "新新漫画",
@@ -4871,10 +5021,14 @@
     "apiUrl": "https://honeytoon.com",
     "tags": [
       "read",
+      "hentai",
       "french",
       "featured"
     ],
-    "addedAt": "2026-10-01"
+    "addedAt": "2026-10-01",
+    "adultTags": [
+      "hentai"
+    ]
   },
   {
     "name": "NovelCool",
@@ -5031,16 +5185,24 @@
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "Galleries hentai filtrees sur le contenu francais.",
+    "notes": "If I’ve said it once, I’ve said it a thousand times: I know my readers. With that in mind, here is the equation that introduces today's website.",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
     "hasDRM": false,
     "tags": [
       "read",
+      "hentai",
       "french"
     ],
-    "addedAt": "2026-10-08"
+    "addedAt": "2026-10-08",
+    "adultTags": [
+      "hentai"
+    ],
+    "descriptions": {
+      "en": "If I’ve said it once, I’ve said it a thousand times: I know my readers. With that in mind, here is the equation that introduces today's website.",
+      "fr": "Je l’ai déjà dit et répété, je connais bien mes lecteurs. En gardant ça à l’esprit, voici l’équation qui va nous mener au site du jour."
+    }
   },
   {
     "name": "HentaiEnvy (FR)",
@@ -5057,16 +5219,23 @@
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "Galleries hentai filtrees sur le contenu francais.",
+    "notes": "Do you ever feel a sense of Hentai Envy coming over you? Before I became ThePornDude, the feeling did overwhelm me a few times, which is honestly why…",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
     "hasDRM": false,
     "tags": [
       "read",
+      "hentai",
       "french"
     ],
-    "addedAt": "2026-10-08"
+    "addedAt": "2026-10-08",
+    "adultTags": [
+      "hentai"
+    ],
+    "descriptions": {
+      "en": "Do you ever feel a sense of Hentai Envy coming over you? Before I became ThePornDude, the feeling did overwhelm me a few times, which is honestly why…"
+    }
   },
   {
     "name": "The Library of Ohara (FR)",
@@ -5135,16 +5304,23 @@
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "Galeries hentai (18+) — section française. Lecture par page via image_dir + gallery_id.",
+    "notes": "Do we live in a Hentai Era? Well, I don’t think anybody who’s ever looked at Reddit could tell you otherwise.",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
     "hasDRM": false,
     "tags": [
       "read",
+      "hentai",
       "french"
     ],
-    "addedAt": "2026-10-09"
+    "addedAt": "2026-10-09",
+    "adultTags": [
+      "hentai"
+    ],
+    "descriptions": {
+      "en": "Do we live in a Hentai Era? Well, I don’t think anybody who’s ever looked at Reddit could tell you otherwise."
+    }
   },
   {
     "name": "HentaiZap (FR)",
@@ -5161,16 +5337,23 @@
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "Galeries doujin (18+) — section française. Pages dérivées du lecteur /g/<id>/<n>/.",
+    "notes": "HentaiZap.com hooks you up with one of the most extensive catalogs of online doujinshi, hentai manga, CG, and image sets on the web.",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
     "hasDRM": false,
     "tags": [
       "read",
+      "hentai",
       "french"
     ],
-    "addedAt": "2026-10-09"
+    "addedAt": "2026-10-09",
+    "adultTags": [
+      "hentai"
+    ],
+    "descriptions": {
+      "en": "HentaiZap.com hooks you up with one of the most extensive catalogs of online doujinshi, hentai manga, CG, and image sets on the web."
+    }
   },
   {
     "name": "PornPics (FR)",
@@ -5187,16 +5370,34 @@
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "PornPics — galeries photo (18+), interface française. Une galerie = un chapitre.",
+    "notes": "PornPics.com! Looking for the highest quality pictures of the sexiest women in porn? Porn Pics may be exactly what you’ve been waiting for.",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
     "hasDRM": false,
     "tags": [
       "read",
+      "hentai",
+      "pictures",
       "french"
     ],
-    "addedAt": "2026-10-09"
+    "addedAt": "2026-10-09",
+    "adultTags": [
+      "hentai",
+      "pictures"
+    ],
+    "descriptions": {
+      "en": "PornPics.com! Looking for the highest quality pictures of the sexiest women in porn? Porn Pics may be exactly what you’ve been waiting for.",
+      "fr": "PornPics.com! Vous voulez voir les plus belles photos des femmes les plus sexy du porno? Porn Pics pourrait avoir précisément ce qu’il vous faut.",
+      "es": "¡PornPics.com! ¿Estás buscando fotos de las mujeres más sexis del porno con la mejor calidad? Puede que Porn Pics sea justo lo que estabas esperando.",
+      "de": "PornPics.com! Auf der Suche nach Bildern der sexiesten Frauen im Porno in höchster Qualität?",
+      "it": "PornPics.com! Stai cercando immagini in alta qualità con le donne più sexy del porno? Porn Pics potrebbe avere esattamente quello che stavi aspettando.",
+      "pt": "PornPics.com! Se estás à procura das fotos de maior qualidade das mulheres do porno, PornPics pode ser exatamente o que estás à procura.",
+      "ru": "PornPics.com! Ищете самые высококачественные фото самых сексуальных женщин в мире? Возможно, Porn Pics – это именно то, чего вы так ждали.",
+      "zh": "有一件事我必须先跟你说一下！PornPics.com的网站界面做得真他妈的棒！它给人的感觉就像是一个付费网站，然而它上面所有的东西都是免费的！我不知道网站是谁建的，但是他们干的真的很漂亮！首页上都是很大的高清缩略图，网站logo做得很漂亮，菜单也很完美！但是，网站还是有一个缺点！",
+      "es_419": "¡PornPics.com! ¿Estás buscando fotos de las mujeres más sexis del porno con la mejor calidad? Puede que Porn Pics sea justo lo que estabas esperando.",
+      "pt_br": "PornPics.com! Se estás à procura das fotos de maior qualidade das mulheres do porno, PornPics pode ser exatamente o que estás à procura."
+    }
   },
   {
     "name": "PornPics",
@@ -5213,16 +5414,34 @@
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "PornPics — photo galleries (18+). One gallery = one chapter.",
+    "notes": "PornPics.com! Looking for the highest quality pictures of the sexiest women in porn? Porn Pics may be exactly what you’ve been waiting for.",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
     "hasDRM": false,
     "tags": [
       "read",
+      "hentai",
+      "pictures",
       "english"
     ],
-    "addedAt": "2026-10-09"
+    "addedAt": "2026-10-09",
+    "adultTags": [
+      "hentai",
+      "pictures"
+    ],
+    "descriptions": {
+      "en": "PornPics.com! Looking for the highest quality pictures of the sexiest women in porn? Porn Pics may be exactly what you’ve been waiting for.",
+      "fr": "PornPics.com! Vous voulez voir les plus belles photos des femmes les plus sexy du porno? Porn Pics pourrait avoir précisément ce qu’il vous faut.",
+      "es": "¡PornPics.com! ¿Estás buscando fotos de las mujeres más sexis del porno con la mejor calidad? Puede que Porn Pics sea justo lo que estabas esperando.",
+      "de": "PornPics.com! Auf der Suche nach Bildern der sexiesten Frauen im Porno in höchster Qualität?",
+      "it": "PornPics.com! Stai cercando immagini in alta qualità con le donne più sexy del porno? Porn Pics potrebbe avere esattamente quello che stavi aspettando.",
+      "pt": "PornPics.com! Se estás à procura das fotos de maior qualidade das mulheres do porno, PornPics pode ser exatamente o que estás à procura.",
+      "ru": "PornPics.com! Ищете самые высококачественные фото самых сексуальных женщин в мире? Возможно, Porn Pics – это именно то, чего вы так ждали.",
+      "zh": "有一件事我必须先跟你说一下！PornPics.com的网站界面做得真他妈的棒！它给人的感觉就像是一个付费网站，然而它上面所有的东西都是免费的！我不知道网站是谁建的，但是他们干的真的很漂亮！首页上都是很大的高清缩略图，网站logo做得很漂亮，菜单也很完美！但是，网站还是有一个缺点！",
+      "es_419": "¡PornPics.com! ¿Estás buscando fotos de las mujeres más sexis del porno con la mejor calidad? Puede que Porn Pics sea justo lo que estabas esperando.",
+      "pt_br": "PornPics.com! Se estás à procura das fotos de maior qualidade das mulheres do porno, PornPics pode ser exatamente o que estás à procura."
+    }
   },
   {
     "name": "HentaiHand",
@@ -5239,16 +5458,23 @@
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "HentaiHand — doujin galleries (18+). JSON API /api/comics.",
+    "notes": "HentaiHand.com has plenty of free hentai and doujinshi to read while you're getting your regular hand exercises.",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
     "hasDRM": false,
     "tags": [
       "read",
+      "hentai",
       "english"
     ],
-    "addedAt": "2026-10-09"
+    "addedAt": "2026-10-09",
+    "adultTags": [
+      "hentai"
+    ],
+    "descriptions": {
+      "en": "HentaiHand.com has plenty of free hentai and doujinshi to read while you're getting your regular hand exercises."
+    }
   },
   {
     "name": "NamiComi (FR)",
@@ -5416,9 +5642,15 @@
     "hasDRM": false,
     "tags": [
       "read",
+      "hentai",
+      "pictures",
       "english"
     ],
-    "addedAt": "2026-11-12"
+    "addedAt": "2026-11-12",
+    "adultTags": [
+      "hentai",
+      "pictures"
+    ]
   },
   {
     "name": "MKissa",

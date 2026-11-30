@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { sourceLoginFlag } from "./source_manifest.mjs";
 import { validateTags } from "./catalog_taxonomy.mjs";
+import { validateAdultTags } from "./adult_taxonomy.mjs";
 import zlib from "node:zlib";
 
 /**
@@ -389,8 +390,14 @@ console.log("▶ marketplace tags");
       }
       tagged++;
       tagTotal += entry.tags.length;
+      for (const problem of validateAdultTags(entry.adultTags)) {
+        problems.push(
+          `TAGS: ${rel} / ${entry.name || entry.id}: ${problem}`,
+        );
+      }
       for (const problem of validateTags(entry.tags, {
         itemType: entry.itemType,
+        isNsfw: entry.isNsfw,
       })) {
         problems.push(`TAGS: ${rel} / ${entry.name || entry.id}: ${problem}`);
       }
