@@ -261,22 +261,53 @@ class DefaultExtension extends MProvider {
         return "";
     }
 
+    withTimeout(promise, ms) {
+        return Promise.race([
+            promise,
+            new Promise((_, reject) => setTimeout(() => reject(new Error("timeout after " + ms + "ms")), ms))
+        ]);
+    }
+
     async page(path) {
-        const res = await new Client().get(this.getBaseUrl() + path, this.getHeaders());
-        return res && res.body ? res.body : "";
+        const started = Date.now();
+        try {
+            const res = await this.withTimeout(
+                new Client().get(this.getBaseUrl() + path, this.getHeaders()),
+                45000
+            );
+            console.log("[Narto] page " + path + " " + (Date.now() - started) + "ms status=" + (res && res.statusCode));
+            return res && res.body ? res.body : "";
+        } catch (e) {
+            console.warn("[Narto] page " + path + " failed in " + (Date.now() - started) + "ms: " + (e && e.message ? e.message : e));
+            throw e;
+        }
     }
 
     async api(path, params) {
         const query = this.buildQuery(params || {});
         const url = this.getBaseUrl() + path + (query ? "?" + query : "");
-        const res = await new Client().get(url, this.apiHeaders());
-        const body = res && res.body ? res.body : "";
-        if (!body) throw new Error("Empty response from " + path);
-        return JSON.parse(body);
+        const started = Date.now();
+        try {
+            const res = await this.withTimeout(
+                new Client().get(url, this.apiHeaders()),
+                45000
+            );
+            const elapsed = Date.now() - started;
+            console.log("[Narto] api " + path + " " + elapsed + "ms status=" + (res && res.statusCode));
+            const body = res && res.body ? res.body : "";
+            if (!body) throw new Error("Empty response from " + path);
+            return JSON.parse(body);
+        } catch (e) {
+            console.warn("[Narto] api " + path + " failed in " + (Date.now() - started) + "ms: " + (e && e.message ? e.message : e));
+            throw e;
+        }
     }
 
     async fetchSections(options) {
         const opts = options || {};
+        const key = JSON.stringify(opts);
+        this._sectionsCache = this._sectionsCache || {};
+        if (this._sectionsCache[key]) return this._sectionsCache[key];
         const params = {
             provider: opts.provider || DEFAULT_PROVIDER,
             lang: LANG,
@@ -288,9 +319,18 @@ class DefaultExtension extends MProvider {
             params.only_tab = opts.onlyTab;
             params["tab_pages[" + opts.onlyTab + "]"] = Math.max(1, Number(opts.page) || 1);
         }
-        const data = await this.api("/home/providers/sections", params);
-        if (!data || data.ok !== true) throw new Error("Narto sections unavailable");
-        return data;
+        const request = (async () => {
+            const data = await this.api("/home/providers/sections", params);
+            if (!data || data.ok !== true) throw new Error("Narto sections unavailable");
+            return data;
+        })();
+        this._sectionsCache[key] = request;
+        try {
+            return await request;
+        } catch (e) {
+            delete this._sectionsCache[key];
+            throw e;
+        }
     }
 
     parseCards(html) {
@@ -415,9 +455,9 @@ class DefaultExtension extends MProvider {
             this._tabKeys.popular = section.tab_key || "";
             const list = this.itemsFromSection(section);
             return { list, hasNextPage: list.length >= 20 };
-        } catch (_) {
-            const html = await this.page("/?lang=" + LANG + "&page=" + pageNumber);
-            return { list: this.parseCards(html), hasNextPage: this.parsePager(html, pageNumber) };
+        } catch (e) {
+            console.warn("[Narto] getPopular failed: " + (e && e.message ? e.message : e));
+            return { list: [], hasNextPage: false };
         }
     }
 
@@ -437,8 +477,9 @@ class DefaultExtension extends MProvider {
             this._tabKeys.latest = section.tab_key || "";
             const list = this.itemsFromSection(section);
             return { list, hasNextPage: list.length >= 20 };
-        } catch (_) {
-            return this.getPopular(pageNumber);
+        } catch (e) {
+            console.warn("[Narto] getLatestUpdates failed: " + (e && e.message ? e.message : e));
+            return { list: [], hasNextPage: false };
         }
     }
 
@@ -480,8 +521,11 @@ class DefaultExtension extends MProvider {
             this._tabKeys[cacheKey] = section.tab_key || "";
             const list = this.itemsFromSection(section);
             return { list, hasNextPage: list.length >= 20 };
-        } catch (_) {
-            return this.getPopular(pageNumber);
+        } catch (e) {
+            // The HTML fallback is Cloudflare-protected and slower than the
+            // extension budget; surface an empty shelf instead of hanging.
+            console.warn("[Narto] getCustomList " + listId + " failed: " + (e && e.message ? e.message : e));
+            return { list: [], hasNextPage: false };
         }
     }
 
