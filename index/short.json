@@ -153,7 +153,7 @@
     "typeSource": "single",
     "itemType": 6,
     "version": "1.1.0",
-    "sourceCodeUrl": "https://cdn.jsdelivr.net/gh/ferelking242/watchtower-extensions@014e9b260cc223cd8dac489ec02912f45d028563/src/watch/multi/narto_drama.js",
+    "sourceCodeUrl": "https://cdn.jsdelivr.net/gh/ferelking242/watchtower-extensions@92e0128d0c140621e676a372a56ddb831c468e9b/src/watch/multi/narto_drama.js",
     "uiLayout": "ui-layouts/narto_drama.json",
     "uiLayoutVersion": "1.0.0",
     "isManga": false,
