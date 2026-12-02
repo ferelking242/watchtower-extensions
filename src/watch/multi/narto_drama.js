@@ -127,13 +127,17 @@ class DefaultExtension extends MProvider {
             const value = prefs.getString(key);
             if (value) return value;
         }
-        return prefs.get(key);
+        if (typeof prefs.get === "function") return prefs.get(key);
+        return null;
     }
 
     setPref(key, value) {
         const prefs = new SharedPreferences();
-        if (typeof prefs.setString === "function") prefs.setString(key, value);
-        else prefs.set(key, value);
+        if (typeof prefs.setString === "function") {
+            prefs.setString(key, value);
+            return;
+        }
+        if (typeof prefs.set === "function") prefs.set(key, value);
     }
 
     cookie() {
