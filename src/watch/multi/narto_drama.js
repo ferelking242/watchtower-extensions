@@ -123,21 +123,29 @@ class DefaultExtension extends MProvider {
 
     getPref(key) {
         const prefs = new SharedPreferences();
-        if (typeof prefs.getString === "function") {
-            const value = prefs.getString(key);
-            if (value) return value;
-        }
-        if (typeof prefs.get === "function") return prefs.get(key);
-        return null;
+        try {
+            // The app bridge requires a non-null default for getString.
+            if (typeof prefs.getString === "function") {
+                const value = prefs.getString(key, "");
+                if (value !== undefined && value !== null && value !== "") return String(value);
+            }
+            if (typeof prefs.get === "function") {
+                const value = prefs.get(key);
+                if (value !== undefined && value !== null) return String(value);
+            }
+        } catch (_) {}
+        return "";
     }
 
     setPref(key, value) {
         const prefs = new SharedPreferences();
-        if (typeof prefs.setString === "function") {
-            prefs.setString(key, value);
-            return;
-        }
-        if (typeof prefs.set === "function") prefs.set(key, value);
+        try {
+            if (typeof prefs.setString === "function") {
+                prefs.setString(key, value);
+                return;
+            }
+            if (typeof prefs.set === "function") prefs.set(key, value);
+        } catch (_) {}
     }
 
     cookie() {
