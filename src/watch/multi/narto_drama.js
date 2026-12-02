@@ -775,11 +775,23 @@ class DefaultExtension extends MProvider {
         if (!videos.length) {
             const frame = this.firstMatch(html, [
                 /<iframe[^>]+src=["']([^"']+)["']/i,
-                /<video[^>]+src=["']([^"']+)["']/i
+                /<video[^>]+src=["']([^"']+)["']/i,
+                /<(?:div|button)[^>]+data-(?:src|url|video|play)[^>]*=["']([^"']+)["']/i
             ]);
             if (frame) {
                 try {
                     this.collectVideos(await this.page(this.relative(frame)), add);
+                } catch (_) {}
+            }
+        }
+        if (!videos.length) {
+            const watchLink = this.firstMatch(html, [
+                /<a[^>]+href=["']([^"']*(?:provider=|book_id=|ep=)[^"']*)["']/i,
+                /<a[^>]+href=["']([^"']*\/detail\/watch\/[^"']*)["']/i
+            ]);
+            if (watchLink) {
+                try {
+                    this.collectVideos(await this.page(this.relative(watchLink)), add);
                 } catch (_) {}
             }
         }
