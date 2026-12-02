@@ -6,7 +6,7 @@ const watchtowerSources = [{
     "iconUrl": "https://kiligdrama.com/favicon.ico",
     "typeSource": "single",
     "itemType": 6,
-    "version": "1.1.0",
+    "version": "1.1.1",
     "pkgPath": "watch/multi/kiligdrama.js",
     "notes": "KiligDrama — free HD short dramas, English catalogue",
     "editableBaseUrl": true
@@ -300,7 +300,7 @@ class DefaultExtension extends MProvider {
     }
 
     async getLatestUpdates(page) {
-        return this.listing("/en/drama", page);
+        return this.listing("/en/genre/new-releases", page);
     }
 
     async search(query, page, filters) {
