@@ -35,7 +35,7 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const DRY_RUN = process.argv.includes("--dry-run");
 const CHECK_ONLY = process.argv.includes("--check");
 const PIN_ALL = process.argv.includes("--all");
-const INDEX_TYPES = ["watch", "manga", "novel", "game", "music", "subtitles"];
+const INDEX_TYPES = ["watch", "short", "manga", "novel", "game", "music", "subtitles"];
 
 function git(args) {
   return execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
