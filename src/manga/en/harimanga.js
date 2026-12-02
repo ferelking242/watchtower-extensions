@@ -8,7 +8,7 @@ const watchtowerSources = [
     "iconUrl": "https://www.harimanga.co.uk/image/icon/hari-icon-192x192.webp",
     "typeSource": "single",
     "itemType": 0,
-    "version": "0.4.13",
+    "version": "0.4.14",
     "login": false,
     "forYou": false,
     "dateFormat": "",
@@ -393,9 +393,16 @@ class DefaultExtension extends MProvider {
       for (let j = 0; j < chs.length; j++) {
         const ch = chs[j];
         const dateMs = ch.updated_at ? String(new Date(ch.updated_at).getTime()) : "";
+        const chapterNum = ch.chapter_num ?? ch.chapter_number ?? "";
+        const chapterSlug =
+          (ch.chapter_slug || "").trim() ||
+          (chapterNum !== "" ? `chapter-${chapterNum}` : "");
+        if (!chapterSlug) continue;
         chapters.push({
-          name: ch.chapter_name,
-          url: `${baseUrl}/manga/${slug}/${ch.chapter_slug}`,
+          name:
+            (ch.chapter_name || "").trim() ||
+            (chapterNum !== "" ? `Chapter ${chapterNum}` : ""),
+          url: `${baseUrl}/manga/${slug}/${chapterSlug}`,
           dateUpload: dateMs,
         });
       }

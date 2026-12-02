@@ -1214,7 +1214,7 @@
     "iconUrl": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/assets/icons/manga-2000000046.webp",
     "typeSource": "single",
     "itemType": 0,
-    "version": "0.4.13",
+    "version": "0.4.14",
     "sourceCodeUrl": "https://cdn.jsdelivr.net/gh/ferelking242/watchtower-extensions@18f056a8b6f89c6a37a1379cbbf6c8bfb2225b5b/src/manga/en/harimanga.js",
     "uiLayout": "ui-layouts/harimanga.json",
     "uiLayoutVersion": "1.2.2",
