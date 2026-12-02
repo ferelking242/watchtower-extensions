@@ -438,6 +438,25 @@ class DefaultExtension extends MProvider {
         const pageNumber = Math.max(1, Number(page) || 1);
         const listId = String(id || "").trim();
         if (!listId) return this.getPopular(pageNumber);
+        if (listId.indexOf("search_preview:") === 0) {
+            const query = decodeURIComponent(listId.slice("search_preview:".length));
+            return this.search(query, pageNumber);
+        }
+        if (listId.indexOf("search_tab:") === 0) {
+            const rest = listId.slice("search_tab:".length);
+            const sep = rest.indexOf(":");
+            const tabId = sep === -1 ? rest : rest.slice(0, sep);
+            const query = sep === -1 ? "" : decodeURIComponent(rest.slice(sep + 1));
+            const result = await this.search(query, pageNumber);
+            if (tabId && tabId !== "all") {
+                const key = this.normalizeKey(tabId);
+                const filtered = result.list.filter((item) =>
+                    (item.genre || []).some((genre) => this.normalizeKey(genre).indexOf(key) !== -1)
+                );
+                if (filtered.length) return { list: filtered, hasNextPage: result.hasNextPage };
+            }
+            return result;
+        }
         try {
             const cacheKey = "custom:" + listId;
             if (pageNumber > 1 && this._tabKeys[cacheKey]) {
