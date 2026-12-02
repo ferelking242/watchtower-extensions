@@ -152,14 +152,16 @@
     "iconUrl": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/assets/icons/short-7000000006.png",
     "typeSource": "single",
     "itemType": 6,
-    "version": "1.0.0",
+    "version": "1.1.0",
     "sourceCodeUrl": "https://cdn.jsdelivr.net/gh/ferelking242/watchtower-extensions@18f056a8b6f89c6a37a1379cbbf6c8bfb2225b5b/src/watch/multi/narto_drama.js",
+    "uiLayout": "ui-layouts/narto_drama.json",
+    "uiLayoutVersion": "1.0.0",
     "isManga": false,
     "isNsfw": false,
     "hasCloudflare": true,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "Narto Drama — hub multi-provider (BiliTV, CubeTV, Shortical, DramaBox) avec contournement cookie.",
+    "notes": "Narto Drama — sections Hot/New/Romance/Original/Asian, 59 fournisseurs, recherche et filtres.",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
@@ -170,6 +172,8 @@
     "addedAt": "2026-12-02",
     "tags": [
       "watch",
+      "anime",
+      "romance",
       "english"
     ]
   },

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "home": {
+    "sections": [
+      { "id": "hot",       "component": "spotlight",  "title": "À la une",        "accent": "primary",  "icon": "auto_awesome",           "seeAll": true },
+      { "id": "new",       "component": "ranked",     "title": "Nouveautés",      "accent": "tertiary", "icon": "fiber_new",              "seeAll": true },
+      { "id": "forbidden", "component": "landscapeStacked", "title": "Amour interdit", "accent": "error", "icon": "favorite",           "seeAll": true },
+      { "id": "romance",   "component": "compactRow", "title": "Romance",         "accent": "#E91E63",  "icon": "favorite_border",        "seeAll": true },
+      { "id": "original",  "component": "compactRow", "title": "Originaux",       "accent": "secondary", "icon": "workspace_premium",     "seeAll": true },
+      { "id": "asian",     "component": "grid",       "title": "Asiatique",       "accent": "#42A5F5",  "icon": "public",                 "columns": 3, "rows": 2, "cardStyle": "poster", "seeAll": true }
+    ]
+  },
+  "browse": {
+    "popular": { "component": "grid", "columns": 3, "cardStyle": "poster" },
+    "latest":  { "component": "grid", "columns": 3, "cardStyle": "poster" },
+    "search":  { "results": { "component": "grid", "columns": 3, "cardStyle": "poster" }, "filters": "chips" }
+  },
+  "player": { "mode": "standard" }
+}
