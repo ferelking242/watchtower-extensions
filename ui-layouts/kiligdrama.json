@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "home": {
+    "sections": [
+      {
+        "id": "featured",
+        "component": "spotlight",
+        "title": "Featured",
+        "accent": "primary",
+        "icon": "auto_awesome",
+        "seeAll": true
+      },
+      {
+        "id": "trending",
+        "component": "ranked",
+        "title": "Trending Now",
+        "accent": "tertiary",
+        "icon": "trending_up",
+        "seeAll": true
+      },
+      {
+        "id": "new-this-week",
+        "component": "compactRow",
+        "title": "New This Week",
+        "accent": "secondary",
+        "icon": "fiber_new",
+        "seeAll": true
+      },
+      {
+        "id": "most-watched",
+        "component": "compactRow",
+        "title": "Most Watched",
+        "accent": "error",
+        "icon": "local_fire_department",
+        "seeAll": true
+      },
+      {
+        "id": "fantasy",
+        "component": "compactRow",
+        "title": "Fantasy & Supernatural",
+        "accent": "#7E57C2",
+        "icon": "auto_stories",
+        "seeAll": true
+      },
+      {
+        "id": "romance",
+        "component": "compactRow",
+        "title": "Romance",
+        "accent": "#E91E63",
+        "icon": "favorite",
+        "seeAll": true
+      },
+      {
+        "id": "revenge",
+        "component": "compactRow",
+        "title": "Revenge",
+        "accent": "#FF7043",
+        "icon": "bolt",
+        "seeAll": true
+      },
+      {
+        "id": "ceo-billionaire",
+        "component": "grid",
+        "title": "CEO & Billionaire",
+        "accent": "#FFB300",
+        "icon": "workspace_premium",
+        "columns": 3,
+        "rows": 2,
+        "cardStyle": "poster",
+        "seeAll": true
+      }
+    ]
+  },
+  "browse": {
+    "popular": {
+      "component": "grid",
+      "columns": 3,
+      "cardStyle": "poster"
+    },
+    "latest": {
+      "component": "grid",
+      "columns": 3,
+      "cardStyle": "poster"
+    },
+    "search": {
+      "results": {
+        "component": "grid",
+        "columns": 3,
+        "cardStyle": "poster"
+      },
+      "filters": "chips"
+    }
+  },
+  "player": {
+    "mode": "standard"
+  }
+}

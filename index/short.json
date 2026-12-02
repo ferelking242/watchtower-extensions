@@ -36,14 +36,14 @@
     "iconUrl": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/assets/icons/short-7000000002.png",
     "typeSource": "single",
     "itemType": 6,
-    "version": "1.0.0",
+    "version": "1.1.0",
     "sourceCodeUrl": "https://cdn.jsdelivr.net/gh/ferelking242/watchtower-extensions@18f056a8b6f89c6a37a1379cbbf6c8bfb2225b5b/src/watch/multi/shortical.js",
     "isManga": false,
     "isNsfw": false,
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "Shortical — catalogue de shorts verticaux via sitemap, details SEO et episodes premium/free.",
+    "notes": "Shortical — catalogue API complet, sections du home (hero, top, 26 genres, more recommended), details et episodes free/localized.",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
@@ -55,7 +55,9 @@
     "tags": [
       "watch",
       "english"
-    ]
+    ],
+    "uiLayout": "ui-layouts/shortical.json",
+    "uiLayoutVersion": "1.0.0"
   },
   {
     "name": "OpenDrama",
@@ -94,14 +96,14 @@
     "iconUrl": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/assets/icons/short-7000000004.png",
     "typeSource": "single",
     "itemType": 6,
-    "version": "1.0.0",
+    "version": "1.1.0",
     "sourceCodeUrl": "https://cdn.jsdelivr.net/gh/ferelking242/watchtower-extensions@18f056a8b6f89c6a37a1379cbbf6c8bfb2225b5b/src/watch/multi/kiligdrama.js",
     "isManga": false,
     "isNsfw": false,
     "hasCloudflare": false,
     "appMinVerReq": "0.5.0",
     "sourceCodeLanguage": 1,
-    "notes": "KiligDrama — shorts en HD, catalogue anglais, episodes et lecteur direct.",
+    "notes": "KiligDrama — home complet (hero + shelves), catalogue, details et flux HLS dechiffres (AES-256-GCM).",
     "login": false,
     "forYou": false,
     "requiresAccount": false,
@@ -113,7 +115,9 @@
     "tags": [
       "watch",
       "english"
-    ]
+    ],
+    "uiLayout": "ui-layouts/kiligdrama.json",
+    "uiLayoutVersion": "1.0.0"
   },
   {
     "name": "DramaTap",

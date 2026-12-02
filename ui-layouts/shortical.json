@@ -1,0 +1,265 @@
+{
+  "schemaVersion": 1,
+  "home": {
+    "sections": [
+      {
+        "id": "hero",
+        "component": "spotlight",
+        "title": "Daily Drop",
+        "accent": "primary",
+        "icon": "auto_awesome",
+        "seeAll": false
+      },
+      {
+        "id": "top",
+        "component": "ranked",
+        "title": "Top Recommended",
+        "accent": "tertiary",
+        "icon": "star",
+        "seeAll": false
+      },
+      {
+        "id": "cat-against-all-odds",
+        "component": "compactRow",
+        "title": "Against All Odds",
+        "accent": "#8D6E63",
+        "icon": "shield",
+        "seeAll": true
+      },
+      {
+        "id": "cat-betrayal",
+        "component": "compactRow",
+        "title": "Betrayal",
+        "accent": "#EF5350",
+        "icon": "heart_broken",
+        "seeAll": true
+      },
+      {
+        "id": "cat-billionaire",
+        "component": "compactRow",
+        "title": "Billionaire",
+        "accent": "#FFB300",
+        "icon": "workspace_premium",
+        "seeAll": true
+      },
+      {
+        "id": "cat-ceo",
+        "component": "compactRow",
+        "title": "CEO",
+        "accent": "#FFA726",
+        "icon": "business_center",
+        "seeAll": true
+      },
+      {
+        "id": "cat-contract-marriage",
+        "component": "compactRow",
+        "title": "Contract Marriage",
+        "accent": "#AB47BC",
+        "icon": "description",
+        "seeAll": true
+      },
+      {
+        "id": "cat-dark-romance",
+        "component": "compactRow",
+        "title": "Dark Romance",
+        "accent": "#5C6BC0",
+        "icon": "dark_mode",
+        "seeAll": true
+      },
+      {
+        "id": "cat-double-lives-and-dark-secrets",
+        "component": "compactRow",
+        "title": "Double Lives and Dark Secrets",
+        "accent": "#78909C",
+        "icon": "visibility_off",
+        "seeAll": true
+      },
+      {
+        "id": "cat-enemies-to-lovers",
+        "component": "compactRow",
+        "title": "Enemies to Lovers",
+        "accent": "#FF7043",
+        "icon": "bolt",
+        "seeAll": true
+      },
+      {
+        "id": "cat-fake-marriages",
+        "component": "compactRow",
+        "title": "Fake Marriages",
+        "accent": "#EC407A",
+        "icon": "theater_comedy",
+        "seeAll": true
+      },
+      {
+        "id": "cat-fantasy",
+        "component": "compactRow",
+        "title": "Fantasy",
+        "accent": "#7E57C2",
+        "icon": "auto_stories",
+        "seeAll": true
+      },
+      {
+        "id": "cat-female-lead",
+        "component": "compactRow",
+        "title": "Female Lead",
+        "accent": "#D81B60",
+        "icon": "woman",
+        "seeAll": true
+      },
+      {
+        "id": "cat-forbidden-romance",
+        "component": "compactRow",
+        "title": "Forbidden Romance",
+        "accent": "#E53935",
+        "icon": "block",
+        "seeAll": true
+      },
+      {
+        "id": "cat-hidden-identity",
+        "component": "compactRow",
+        "title": "Hidden Identity",
+        "accent": "#546E7A",
+        "icon": "mask",
+        "seeAll": true
+      },
+      {
+        "id": "cat-lost-and-found",
+        "component": "compactRow",
+        "title": "Lost and Found",
+        "accent": "#26A69A",
+        "icon": "search",
+        "seeAll": true
+      },
+      {
+        "id": "cat-mafia",
+        "component": "compactRow",
+        "title": "Mafia",
+        "accent": "#424242",
+        "icon": "gavel",
+        "seeAll": true
+      },
+      {
+        "id": "cat-paranormal",
+        "component": "compactRow",
+        "title": "Paranormal",
+        "accent": "#5E35B1",
+        "icon": "nights_stay",
+        "seeAll": true
+      },
+      {
+        "id": "cat-revenge",
+        "component": "compactRow",
+        "title": "Revenge",
+        "accent": "#F4511E",
+        "icon": "local_fire_department",
+        "seeAll": true
+      },
+      {
+        "id": "cat-romance",
+        "component": "compactRow",
+        "title": "Romance",
+        "accent": "#E91E63",
+        "icon": "favorite",
+        "seeAll": true
+      },
+      {
+        "id": "cat-rom-com",
+        "component": "compactRow",
+        "title": "Rom-Com",
+        "accent": "#FF80AB",
+        "icon": "sentiment_very_satisfied",
+        "seeAll": true
+      },
+      {
+        "id": "cat-second-chance",
+        "component": "compactRow",
+        "title": "Second Chance",
+        "accent": "#4DB6AC",
+        "icon": "replay",
+        "seeAll": true
+      },
+      {
+        "id": "cat-secret-baby",
+        "component": "compactRow",
+        "title": "Secret Baby",
+        "accent": "#F06292",
+        "icon": "child_care",
+        "seeAll": true
+      },
+      {
+        "id": "cat-strong-heroine",
+        "component": "compactRow",
+        "title": "Strong Heroine",
+        "accent": "#C2185B",
+        "icon": "military_tech",
+        "seeAll": true
+      },
+      {
+        "id": "cat-sweet-romance",
+        "component": "compactRow",
+        "title": "Sweet Romance",
+        "accent": "#F48FB1",
+        "icon": "cake",
+        "seeAll": true
+      },
+      {
+        "id": "cat-tearjerker",
+        "component": "compactRow",
+        "title": "Tearjerker",
+        "accent": "#64B5F6",
+        "icon": "water_drop",
+        "seeAll": true
+      },
+      {
+        "id": "cat-toxic-relationship",
+        "component": "compactRow",
+        "title": "Toxic Relationship",
+        "accent": "#8E24AA",
+        "icon": "warning",
+        "seeAll": true
+      },
+      {
+        "id": "cat-werewolf-shifter-romance",
+        "component": "compactRow",
+        "title": "Werewolf / Shifter Romance",
+        "accent": "#6D4C41",
+        "icon": "pets",
+        "seeAll": true
+      },
+      {
+        "id": "more",
+        "component": "grid",
+        "title": "More Recommended",
+        "accent": "secondary",
+        "icon": "explore",
+        "columns": 3,
+        "rows": 2,
+        "cardStyle": "poster",
+        "seeAll": true
+      }
+    ]
+  },
+  "browse": {
+    "popular": {
+      "component": "grid",
+      "columns": 3,
+      "cardStyle": "poster"
+    },
+    "latest": {
+      "component": "grid",
+      "columns": 3,
+      "cardStyle": "poster"
+    },
+    "search": {
+      "results": {
+        "component": "grid",
+        "columns": 3,
+        "cardStyle": "poster"
+      },
+      "filters": "chips"
+    }
+  },
+  "player": {
+    "mode": "standard"
+  }
+}
