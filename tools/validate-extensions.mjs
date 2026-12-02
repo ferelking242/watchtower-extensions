@@ -645,6 +645,7 @@ const catalogueItemType = {
   "index/novel.json": 2,   // ItemType.novel
   "index/music.json": 3,   // ItemType.music
   "index/game.json": 4,    // ItemType.game
+  "index/short.json": 6,   // ItemType.short
 };
 for (const rel of jsonFiles.filter((file) => catalogueItemType[file] !== undefined)) {
   const expected = catalogueItemType[rel];

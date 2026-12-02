@@ -40,7 +40,7 @@ import { validateAdultTags } from "./adult_taxonomy.mjs";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DRY_RUN = process.argv.includes("--dry-run");
 const CHECK_ONLY = process.argv.includes("--check");
-const INDEX_TYPES = ["watch", "manga", "novel", "music", "game", "subtitles"];
+const INDEX_TYPES = ["watch", "short", "manga", "novel", "music", "game", "subtitles"];
 
 // ── Evidence extraction ─────────────────────────────────────────────────────
 
