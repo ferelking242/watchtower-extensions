@@ -2,6 +2,7 @@
   "name": "WatchTower Extensions",
   "website": "https://ferelking242.github.io/watchtower-extensions",
   "watchJsonUrl": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/index/watch.json",
+  "shortJsonUrl": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/index/short.json",
   "mangaJsonUrl": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/index/manga.json",
   "novelJsonUrl": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/index/novel.json",
   "gameJsonUrl": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/index/game.json",
