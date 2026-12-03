@@ -5,22 +5,30 @@
       {
         "id": "popular",
         "component": "spotlight",
-        "title": "Popular",
+        "title": "Top du moment",
         "accent": "#F5A623",
         "icon": "trending_up",
         "seeAll": true
       },
       {
         "id": "latest",
-        "component": "compactRow",
-        "title": "Latest",
-        "accent": "tertiary",
+        "component": "showcase",
+        "title": "Nouveautés",
+        "accent": "#26A69A",
         "icon": "fiber_new",
         "seeAll": true
       },
       {
+        "id": "best_monthly",
+        "component": "rankedWide",
+        "title": "Le meilleur du mois",
+        "accent": "#FF7043",
+        "icon": "calendar_month",
+        "seeAll": true
+      },
+      {
         "id": "hd",
-        "component": "compactRow",
+        "component": "landscapeStacked",
         "title": "HD",
         "accent": "#00BCD4",
         "icon": "high_quality",
@@ -28,15 +36,15 @@
       },
       {
         "id": "4k",
-        "component": "compactRow",
-        "title": "4K",
+        "component": "landscapeStacked",
+        "title": "4K Ultra HD",
         "accent": "#8E7CFF",
         "icon": "4k",
         "seeAll": true
       },
       {
         "id": "vr",
-        "component": "compactRow",
+        "component": "landscapeStacked",
         "title": "VR",
         "accent": "#66BB6A",
         "icon": "vrpano",
@@ -48,6 +56,46 @@
         "title": "Amateur",
         "accent": "#EC407A",
         "icon": "videocam",
+        "seeAll": true
+      },
+      {
+        "id": "milf",
+        "component": "compactRow",
+        "title": "MILF",
+        "accent": "#AB47BC",
+        "icon": "star",
+        "seeAll": true
+      },
+      {
+        "id": "mature",
+        "component": "compactRow",
+        "title": "Mature",
+        "accent": "#8D6E63",
+        "icon": "elderly",
+        "seeAll": true
+      },
+      {
+        "id": "big-tits",
+        "component": "compactRow",
+        "title": "Big Tits",
+        "accent": "#FFA726",
+        "icon": "circle",
+        "seeAll": true
+      },
+      {
+        "id": "japanese",
+        "component": "compactRow",
+        "title": "Japonais",
+        "accent": "#EF5350",
+        "icon": "language",
+        "seeAll": true
+      },
+      {
+        "id": "hentai",
+        "component": "compactRow",
+        "title": "Hentai",
+        "accent": "#7E57C2",
+        "icon": "animation",
         "seeAll": true
       }
     ]
