@@ -255,8 +255,9 @@ class DefaultExtension extends MProvider {
                 const data = await this.api("/series/watch");
                 const rows = Array.isArray(data)
                     ? data
-                    : (data && (data.items || data.series || data.data)) || [];
-                return { list: this.toItems(rows), hasNextPage: false };
+                    : (data && (data.items || data.series || data.data || data.continueWatching)) || [];
+                const seriesRows = rows.map((row) => (row && row.series) || row);
+                return { list: this.toItems(seriesRows), hasNextPage: false };
             } catch (_) {
                 return { list: [], hasNextPage: false };
             }
