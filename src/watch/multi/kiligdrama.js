@@ -6,7 +6,7 @@ const watchtowerSources = [{
     "iconUrl": "https://kiligdrama.com/favicon.ico",
     "typeSource": "single",
     "itemType": 6,
-    "version": "1.1.1",
+    "version": "1.2.0",
     "pkgPath": "watch/multi/kiligdrama.js",
     "notes": "KiligDrama — free HD short dramas, English catalogue",
     "editableBaseUrl": true
@@ -337,10 +337,36 @@ class DefaultExtension extends MProvider {
             "trending": "/en/genre/trending",
             "new-this-week": "/en/genre/new-releases",
             "most-watched": "/en/genre/popular",
+            "adored": "/en/genre/adored",
+            "anime": "/en/genre/anime",
+            "bl-lgbtq": "/en/genre/bl-lgbtq",
+            "ceo-billionaire": "/en/genre/ceo-billionaire",
+            "dark-romance": "/en/genre/dark-romance",
+            "divorce-remarriage": "/en/genre/divorce-remarriage",
+            "enemies-to-lovers": "/en/genre/enemies-to-lovers",
+            "family-drama": "/en/genre/family-drama",
             "fantasy": "/en/genre/fantasy",
-            "romance": "/en/genre/romance",
+            "harem-polyamory": "/en/genre/harem-polyamory",
+            "hidden-identity": "/en/genre/hidden-identity",
+            "historical": "/en/genre/historical",
+            "mafia": "/en/genre/mafia",
+            "marriage-love": "/en/genre/marriage-love",
+            "modern-drama": "/en/genre/modern-drama",
+            "mystery-suspense": "/en/genre/mystery-suspense",
+            "new-releases": "/en/genre/new-releases",
+            "popular": "/en/genre/popular",
+            "powerful-hero": "/en/genre/powerful-hero",
+            "pregnancy-babies": "/en/genre/pregnancy-babies",
+            "regret": "/en/genre/regret",
+            "reunion": "/en/genre/reunion",
             "revenge": "/en/genre/revenge",
-            "ceo-billionaire": "/en/genre/ceo-billionaire"
+            "rich-family": "/en/genre/rich-family",
+            "rise-comeback": "/en/genre/rise-comeback",
+            "romance": "/en/genre/romance",
+            "second-chance": "/en/genre/second-chance",
+            "strong-women": "/en/genre/strong-women",
+            "system": "/en/genre/system",
+            "youth-campus": "/en/genre/youth-campus"
         };
         return lists[id] ? this.listing(lists[id], page) : { list: [], hasNextPage: false };
     }
@@ -405,41 +431,47 @@ class DefaultExtension extends MProvider {
         // The API descriptor is the only reliable source: the copy embedded in
         // the SSR page can carry an expired `verify` signature, and signed CDNs
         // reject a Referer header, so videos must stay header-free.
-        const bookId = (html.match(/\\?"bookId\\?"\s*:\s*\\?"([A-Za-z0-9-]+)\\?"/) || [])[1];
+        const bookId = (html.match(/\\?"book_?[Ii]d\\?"\s*:\s*\\?"([A-Za-z0-9-]+)\\?"/) || [])[1];
         const serial = (path.match(/episode-(\d+)/) || [])[1];
+        const addChain = (chain) => {
+            if (!Array.isArray(chain)) return;
+            const fresh = chain.filter((item) => item && item.enc && item.refresh === true);
+            for (const item of (fresh.length ? fresh : chain)) {
+                if (!item || !item.enc) continue;
+                const quality = item.type === "hls" ? "HLS" : item.type === "mp4" ? "MP4" : "Auto";
+                try {
+                    push(kg_decryptGcm(item.enc), quality, item.type);
+                } catch (_) {}
+            }
+        };
         if (bookId && serial) {
-            try {
-                const res = await new Client().get(
-                    this.getBaseUrl() + "/api/episode-source/" + bookId + "/" + serial + "?lang=en&refresh=1",
-                    {
-                        "User-Agent": this.getHeaders()["User-Agent"],
-                        "Accept": "application/json",
-                        "Referer": this.getBaseUrl() + "/en"
-                    }
-                );
-                const data = JSON.parse(res.body);
-                const chain = (data.descriptor && data.descriptor.chain) || [];
-                const fresh = chain.filter((item) => item && item.enc && item.refresh === true);
-                for (const item of (fresh.length ? fresh : chain)) {
-                    if (!item || !item.enc) continue;
-                    try {
-                        push(kg_decryptGcm(item.enc), item.source || "Auto", item.type);
-                    } catch (_) {}
-                }
-            } catch (_) {}
+            const queries = ["?lang=en&refresh=1", "?lang=en", ""];
+            for (const query of queries) {
+                if (output.length > 0) break;
+                try {
+                    const res = await new Client().get(
+                        this.getBaseUrl() + "/api/episode-source/" + bookId + "/" + serial + query,
+                        {
+                            "User-Agent": this.getHeaders()["User-Agent"],
+                            "Accept": "application/json",
+                            "Referer": this.getBaseUrl() + "/en"
+                        }
+                    );
+                    const data = JSON.parse(res.body);
+                    addChain(data.descriptor && data.descriptor.chain);
+                    addChain(data.chain);
+                    addChain(data.sources);
+                } catch (_) {}
+            }
         }
 
         if (output.length === 0) {
-            const marker = html.indexOf("sourceFirst");
-            if (marker >= 0) {
-                const chunk = html.slice(marker, marker + 5000);
-                const re = /\\?"enc\\?"\s*:\s*\\?"([A-Za-z0-9+/=_-]{40,})\\?"/g;
-                let match;
-                while ((match = re.exec(chunk)) !== null) {
-                    try {
-                        push(kg_decryptGcm(match[1]), "Auto");
-                    } catch (_) {}
-                }
+            const re = /\\?"enc\\?"\s*:\s*\\?"([A-Za-z0-9+/=_-]{40,})\\?"/g;
+            let match;
+            while ((match = re.exec(html)) !== null) {
+                try {
+                    push(kg_decryptGcm(match[1]), "HLS");
+                } catch (_) {}
             }
         }
 

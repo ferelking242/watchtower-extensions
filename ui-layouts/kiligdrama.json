@@ -11,11 +11,11 @@
         "seeAll": true
       },
       {
-        "id": "trending",
-        "component": "ranked",
-        "title": "Trending Now",
-        "accent": "tertiary",
-        "icon": "trending_up",
+        "id": "fantasy",
+        "component": "compactRow",
+        "title": "Fantasy & Supernatural",
+        "accent": "#7E57C2",
+        "icon": "auto_stories",
         "seeAll": true
       },
       {
@@ -35,11 +35,11 @@
         "seeAll": true
       },
       {
-        "id": "fantasy",
-        "component": "compactRow",
-        "title": "Fantasy & Supernatural",
-        "accent": "#7E57C2",
-        "icon": "auto_stories",
+        "id": "trending",
+        "component": "ranked",
+        "title": "Trending Now",
+        "accent": "tertiary",
+        "icon": "trending_up",
         "seeAll": true
       },
       {

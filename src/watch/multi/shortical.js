@@ -6,7 +6,7 @@ const watchtowerSources = [{
     "iconUrl": "https://shortical.com/icons/favicon/favicon-96x96.png",
     "typeSource": "single",
     "itemType": 6,
-    "version": "1.1.0",
+    "version": "1.2.0",
     "pkgPath": "watch/multi/shortical.js",
     "notes": "Shortical — vertical short dramas with free first episodes",
     "editableBaseUrl": true
@@ -250,6 +250,17 @@ class DefaultExtension extends MProvider {
 
     async getCustomList(id, page) {
         page = Math.max(1, Number(page) || 1);
+        if (id === "continue-watching" || id === "watch") {
+            try {
+                const data = await this.api("/series/watch");
+                const rows = Array.isArray(data)
+                    ? data
+                    : (data && (data.items || data.series || data.data)) || [];
+                return { list: this.toItems(rows), hasNextPage: false };
+            } catch (_) {
+                return { list: [], hasNextPage: false };
+            }
+        }
         if (id === "hero") {
             try {
                 return { list: this.toItems(await this.api("/series/hero")), hasNextPage: false };
@@ -303,7 +314,9 @@ class DefaultExtension extends MProvider {
                 series = data.series || data;
                 imageUrl = data.thumbnail || "";
                 const rows = await this.apiV2("/series/" + id + "/episodes");
-                episodes = Array.isArray(rows) ? rows : (rows.episodes || []);
+                episodes = Array.isArray(rows)
+                    ? rows
+                    : (rows.episodes || rows.items || rows.data || []);
             } catch (_) {}
         }
 
@@ -343,39 +356,51 @@ class DefaultExtension extends MProvider {
         const id = (path.match(/-(\d+)(?:[/?#]|$)/) || [])[1];
         const episode = (path.match(/episode-(\d+)/) || [])[1];
 
-        try {
-            const res = await new Client().get(
-                this.getBaseUrl() + "/" + path.replace(/^\/+/, ""),
-                this.getHeaders()
-            );
-            const seo = this.parseSeo(res.body);
-            if (seo && seo.contentUrl) {
-                return [{
-                    url: seo.contentUrl,
-                    quality: "Auto",
-                    originalUrl: seo.contentUrl
-                }];
-            }
-        } catch (_) {}
+        const videos = [];
+        const seen = {};
+        const add = (stream, quality) => {
+            stream = String(stream || "").trim();
+            if (!stream || seen[stream]) return;
+            seen[stream] = true;
+            videos.push({ url: stream, quality: quality || "Auto", originalUrl: stream });
+        };
 
         if (id && episode) {
             try {
-                const data = await this.api("/series/" + id + "/episodes/" + episode + "/url");
-                const videos = [];
-                if (data.url) {
-                    videos.push({ url: data.url, quality: "Auto", originalUrl: data.url });
-                }
-                if (data.urlLocalized && data.urlLocalized !== data.url) {
-                    videos.push({
-                        url: data.urlLocalized,
-                        quality: "Localized",
-                        originalUrl: data.urlLocalized
-                    });
-                }
-                return videos;
+                const data = (await this.api("/series/" + id + "/episodes/" + episode + "/url")) || {};
+                add(data.url, data.quality);
+                add(data.urlLocalized, "Localized");
+                add(data.hlsUrl, "HLS");
+                add(data.videoUrl, "Auto");
             } catch (_) {}
         }
-        return [];
+
+        if (videos.length === 0) {
+            try {
+                const res = await new Client().get(
+                    this.getBaseUrl() + "/" + path.replace(/^\/+/, ""),
+                    this.getHeaders()
+                );
+                const seo = this.parseSeo(res.body) || {};
+                add(seo.contentUrl, "Auto");
+                add(seo.url, "Auto");
+                add(seo.videoUrl, "Auto");
+            } catch (_) {}
+        }
+
+        if (videos.length === 0 && id && episode) {
+            try {
+                const rows = await this.apiV2("/series/" + id + "/episodes");
+                const list = Array.isArray(rows) ? rows : (rows.episodes || rows.items || []);
+                const row = list.find((item) => Number(item.number) === Number(episode));
+                if (row) {
+                    add(row.url, row.quality);
+                    add(row.videoUrl, "Auto");
+                    add(row.hlsUrl, "HLS");
+                }
+            } catch (_) {}
+        }
+        return videos;
     }
 
     getFilterList() { return []; }
