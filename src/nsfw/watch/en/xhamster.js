@@ -6,7 +6,7 @@ const watchtowerSources = [{
     "iconUrl": "https://xhamster.com/favicon.ico",
     "typeSource": "single",
     "itemType": 1,
-    "version": "1.1.0",
+    "version": "1.1.1",
     "login": false,
     "forYou": false,
     "pkgPath": "nsfw/watch/en/xhamster.js",
@@ -65,6 +65,29 @@ class DefaultExtension extends MProvider {
     return current <= 1 ? path : `${path}/${current}`;
   }
 
+  _formatDuration(value) {
+    const seconds = Math.max(0, Number(value) || 0);
+    if (!seconds) return "";
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const rest = Math.floor(seconds % 60);
+    if (hours > 0) {
+      return `${hours}:${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`;
+    }
+    return `${minutes}:${String(rest).padStart(2, "0")}`;
+  }
+
+  _formatViews(value) {
+    const views = Number(value) || 0;
+    if (!views) return "";
+    const short = (divisor, suffix) =>
+      `${(views / divisor).toFixed(1).replace(/\.0$/, "")}${suffix} views`;
+    if (views >= 1e9) return short(1e9, "B");
+    if (views >= 1e6) return short(1e6, "M");
+    if (views >= 1e3) return short(1e3, "K");
+    return `${views} views`;
+  }
+
   async _listing(path, page) {
     const url = `${XH_BASE}${this._pagePath(path, page)}`;
     const res = await new Client().get(url, { headers: this.getHeaders(url) });
@@ -115,6 +138,28 @@ class DefaultExtension extends MProvider {
       });
     };
 
+    // The mobile and React listings embed the whole page in a JSON blob. It is
+    // both faster and immune to the hashed CSS class names changing.
+    const videoBlock = this._jsonBlock(html, '"videoThumbProps":');
+    if (videoBlock) {
+      try {
+        const videos = JSON.parse(videoBlock);
+        if (Array.isArray(videos)) {
+          for (const video of videos) {
+            if (!video || typeof video !== "object") continue;
+            push(
+              video.pageURL || video.pageUrl,
+              video.title || video.name,
+              video.imageURL || video.thumbURL,
+              this._formatDuration(video.duration),
+              this._formatViews(video.views),
+              video.landing?.name || video.uploader
+            );
+          }
+        }
+      } catch (_) {}
+    }
+
     for (const card of doc.select(".video-thumb")) {
       const anchor = card.selectFirst("a[href*='/videos/']");
       if (!anchor) continue;
@@ -152,6 +197,17 @@ class DefaultExtension extends MProvider {
       }
     }
     if (!hasNextPage) hasNextPage = !!doc.selectFirst("a[rel='next']");
+    if (!hasNextPage) {
+      const paginationBlock = this._jsonBlock(html, '"paginationProps":');
+      if (paginationBlock) {
+        try {
+          const pagination = JSON.parse(paginationBlock);
+          const current = Number(pagination.currentPageNumber) || 1;
+          const last = Number(pagination.lastPageNumber) || current;
+          hasNextPage = current < last;
+        } catch (_) {}
+      }
+    }
 
     return { list: items, hasNextPage };
   }

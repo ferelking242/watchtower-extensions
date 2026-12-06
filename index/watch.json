@@ -6855,7 +6855,7 @@
     "iconUrl": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/assets/icons/watch-1900000190.png",
     "typeSource": "single",
     "itemType": 1,
-    "version": "1.1.0",
+    "version": "1.1.1",
     "uiLayout": "ui-layouts/xhamster.json",
     "uiLayoutVersion": "1.1.0",
     "videoQualities": ["720p", "480p", "360p", "240p", "144p"],
