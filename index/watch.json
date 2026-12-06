@@ -6859,7 +6859,7 @@
     "uiLayout": "ui-layouts/xhamster.json",
     "uiLayoutVersion": "1.1.0",
     "videoQualities": ["720p", "480p", "360p", "240p", "144p"],
-    "sourceCodeUrl": "https://cdn.jsdelivr.net/gh/ferelking242/watchtower-extensions@e343644b579637de8831b7252f3ed5f17d964283/src/nsfw/watch/en/xhamster.js",
+    "sourceCodeUrl": "https://cdn.jsdelivr.net/gh/ferelking242/watchtower-extensions@0c7f9f15014e2184ed24e8b52b4337a52df59f3d/src/nsfw/watch/en/xhamster.js",
     "isManga": false,
     "isNsfw": true,
     "hasCloudflare": false,
