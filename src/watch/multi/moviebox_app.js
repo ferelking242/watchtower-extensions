@@ -822,7 +822,8 @@ class DefaultExtension extends MProvider {
                 matchId:  String(m.id || ""),
                 playPath: m.playPath || "",
                 title:    n1 + " vs " + n2,
-                league:   m.league || ""
+                league:   m.league || "",
+                image:    t1.avatar || t2.avatar || ""
             })
         };
     }
@@ -1332,6 +1333,30 @@ class DefaultExtension extends MProvider {
     async getDetail(url) {
         var payload;
         try { payload = JSON.parse(url); } catch (_) { payload = {}; }
+        // Match en direct : la fiche n'a pas de ressource à interroger, le
+        // flux est déjà dans le lien (playPath) — on rend un « épisode » qui
+        // pointe dessus.
+        if (payload.kind === "live") {
+            var liveChapters = [];
+            if (payload.playPath) {
+                liveChapters.push({
+                    name:       "\u25B6 Regarder le direct",
+                    url:        JSON.stringify(payload),
+                    uploadDate: ""
+                });
+            }
+            var liveDesc = payload.league || "";
+            if (!payload.playPath) liveDesc = (liveDesc ? liveDesc + " · " : "") + "Flux disponible au coup d'envoi";
+            return {
+                name:        payload.title || "Match en direct",
+                imageUrl:    payload.image || "",
+                description: liveDesc,
+                genre:       ["Sport"],
+                status:      0,
+                chapters:    liveChapters
+            };
+        }
+
         var subjectId   = payload.subjectId   || "";
         var detailPath  = payload.detailPath  || "";
         var subjectType = payload.subjectType || 1;
