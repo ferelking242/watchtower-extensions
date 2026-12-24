@@ -4128,7 +4128,7 @@
     "typeSource": "single",
     "itemType": 1,
     "version": "3.7.0",
-    "sourceCodeUrl": "https://cdn.jsdelivr.net/gh/ferelking242/watchtower-extensions@18f056a8b6f89c6a37a1379cbbf6c8bfb2225b5b/src/watch/multi/moviebox_app.js",
+    "sourceCodeUrl": "https://cdn.jsdelivr.net/gh/ferelking242/watchtower-extensions@ec444102c9ef0c13356300292da9094ab6d5ba9a/src/watch/multi/moviebox_app.js",
     "isManga": false,
     "isNsfw": false,
     "hasCloudflare": false,
