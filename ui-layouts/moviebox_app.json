@@ -1,173 +1,316 @@
 {
   "schemaVersion": 1,
+  "renderer": "watch",
   "home": {
     "sections": [
       {
-        "id": "foryou",
+        "id": "hero",
         "component": "spotlight",
-        "title": "Pour vous",
+        "title": "À la une",
         "accent": "#FF6F00"
       },
       {
-        "id": "history",
-        "component": "historyRow",
-        "title": "Reprendre",
-        "accent": null
+        "id": "browse",
+        "component": "collectionCards",
+        "title": "Parcourir",
+        "accent": "#00897B"
       },
       {
-        "id": "cat_all",
-        "component": "categoryPills",
-        "title": "All",
-        "accent": "#2C3E50"
-      },
-      {
-        "id": "cat_action",
-        "component": "categoryPills",
-        "title": "Action",
-        "accent": "#C0392B"
-      },
-      {
-        "id": "cat_comedy",
-        "component": "categoryPills",
-        "title": "Comédie",
-        "accent": "#D4AC0D"
-      },
-      {
-        "id": "cat_animation",
-        "component": "categoryPills",
-        "title": "Animation",
-        "accent": "#8E44AD"
-      },
-      {
-        "id": "cat_adventure",
-        "component": "categoryPills",
-        "title": "Aventure",
-        "accent": "#1E8449"
-      },
-      {
-        "id": "cat_romance",
-        "component": "categoryPills",
-        "title": "Romance",
+        "id": "categories",
+        "component": "collectionCards",
+        "title": "Catégories",
         "accent": "#E91E63"
       },
       {
-        "id": "op_0",
+        "id": "l2_football_live",
+        "component": "landscapeStacked",
+        "title": "Football en direct",
+        "accent": "#E53935"
+      },
+      {
+        "id": "foryou",
         "component": "compactRow",
-        "title": "🔥 Trending",
+        "title": "Pour vous",
         "accent": "#FF6F00",
-        "seeAll": true
+        "paginated": true
       },
       {
-        "id": "op_1",
+        "id": "s3_popular_series",
         "component": "compactRow",
-        "title": "New Series",
+        "title": "Séries populaires",
         "accent": "#1CB7FF",
-        "seeAll": true
+        "seeAll": true,
+        "paginated": true
       },
       {
-        "id": "op_2",
+        "id": "s4_popular_movie",
         "component": "compactRow",
-        "title": "New Movies",
+        "title": "Films populaires",
         "accent": "#1CB7FF",
-        "seeAll": true
+        "seeAll": true,
+        "paginated": true
       },
       {
-        "id": "op_3",
+        "id": "s5_nollywood_movie",
         "component": "compactRow",
-        "title": "🔥 Séries Courtes",
-        "accent": "#FF6F00",
-        "seeAll": true
-      },
-      {
-        "id": "op_4",
-        "component": "compactRow",
-        "title": "Animes",
-        "accent": "#8E44AD",
-        "seeAll": true
-      },
-      {
-        "id": "op_5",
-        "component": "compactRow",
-        "title": "Sci-Fi",
-        "accent": "#00BCD4",
-        "seeAll": true
-      },
-      {
-        "id": "op_6",
-        "component": "compactRow",
-        "title": "New Anime",
-        "accent": "#8E44AD",
-        "seeAll": true
-      },
-      {
-        "id": "op_7",
-        "component": "compactRow",
-        "title": "TV Series",
+        "title": "Films Nollywood",
         "accent": "#1CB7FF",
-        "seeAll": true
+        "seeAll": true,
+        "paginated": true
       },
       {
-        "id": "op_8",
+        "id": "s6_adult_animation",
         "component": "compactRow",
-        "title": "SA Drama",
+        "title": "Animation adulte",
         "accent": "#1CB7FF",
-        "seeAll": true
+        "seeAll": true,
+        "paginated": true
       },
       {
-        "id": "op_9",
+        "id": "s7_epic_fantasy",
         "component": "compactRow",
-        "title": "Made in China",
-        "accent": "#E53935",
-        "seeAll": true
+        "title": "Fantasy épique",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
       },
       {
-        "id": "op_10",
+        "id": "s8_comedy",
+        "component": "compactRow",
+        "title": "Comédie",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "s9_teen_romance",
+        "component": "compactRow",
+        "title": "Romance ado",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "s11_christmas_movies_2026",
+        "component": "compactRow",
+        "title": "Films de Noël 2026",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "s12_superhero_series",
+        "component": "compactRow",
+        "title": "Séries de super-héros",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "s13_bl_story",
+        "component": "compactRow",
+        "title": "BL",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "s14_bet",
+        "component": "compactRow",
+        "title": "BET+",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "s15_action_thriller",
+        "component": "compactRow",
+        "title": "Action & Thriller",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "s17_gangster",
+        "component": "compactRow",
+        "title": "Gangsters",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "s18_teen_fantasy",
+        "component": "compactRow",
+        "title": "Fantasy ado",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "s20_k_drama",
         "component": "compactRow",
         "title": "K-Drama",
-        "accent": "#00897B",
-        "seeAll": true
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
       },
       {
-        "id": "op_11",
-        "component": "compactRow",
-        "title": "Barbie World",
-        "accent": "#E91E63",
-        "seeAll": true
+        "id": "l21_live",
+        "component": "landscapeStacked",
+        "title": "Basket en direct",
+        "accent": "#E53935"
       },
       {
-        "id": "op_12",
-        "component": "compactRow",
-        "title": "Martial Arts",
-        "accent": "#E53935",
-        "seeAll": true
-      },
-      {
-        "id": "op_13",
-        "component": "compactRow",
-        "title": "Animation",
-        "accent": "#8E44AD",
-        "seeAll": true
-      },
-      {
-        "id": "op_14",
+        "id": "s22_nollywood",
         "component": "compactRow",
         "title": "Nollywood",
         "accent": "#1CB7FF",
-        "seeAll": true
+        "seeAll": false,
+        "paginated": false
       },
       {
-        "id": "op_15",
+        "id": "a23_coming_soon",
         "component": "compactRow",
-        "title": "Myth of Love",
-        "accent": "#E91E63",
-        "seeAll": true
+        "title": "Bientôt disponible",
+        "accent": "#D4AC0D"
       },
       {
-        "id": "op_16",
+        "id": "s24_c_drama",
         "component": "compactRow",
-        "title": "Reality Show",
-        "accent": "#FF6F00",
-        "seeAll": true
+        "title": "C-Drama",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "s26_anime_english_dubbed",
+        "component": "compactRow",
+        "title": "Anime (doublé anglais)",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "s27_action_movies",
+        "component": "compactRow",
+        "title": "Films d'action",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "s28_new_releases_2026",
+        "component": "compactRow",
+        "title": "Nouveautés 2026",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "s29_hot_returnings_2026",
+        "component": "compactRow",
+        "title": "Grands retours 2026",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "s30_horror_movies",
+        "component": "compactRow",
+        "title": "Films d'horreur",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "s32_anime",
+        "component": "compactRow",
+        "title": "Anime",
+        "accent": "#1CB7FF",
+        "seeAll": false,
+        "paginated": false
+      },
+      {
+        "id": "s33_romantic_movie",
+        "component": "compactRow",
+        "title": "Films romantiques",
+        "accent": "#1CB7FF",
+        "seeAll": false,
+        "paginated": false
+      },
+      {
+        "id": "s34_action_movie",
+        "component": "compactRow",
+        "title": "Film d'action",
+        "accent": "#1CB7FF",
+        "seeAll": false,
+        "paginated": false
+      },
+      {
+        "id": "s36_romance",
+        "component": "compactRow",
+        "title": "Romance",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "c37_classic_anime",
+        "component": "compactRow",
+        "title": "Anime classiques",
+        "accent": "#8E44AD"
+      },
+      {
+        "id": "c39_global_hits",
+        "component": "compactRow",
+        "title": "Hits mondiaux",
+        "accent": "#8E44AD"
+      },
+      {
+        "id": "s40_trending_short_drama",
+        "component": "compactRow",
+        "title": "Shorts tendance",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "s41_must_watch_black_shows",
+        "component": "compactRow",
+        "title": "Séries afro à voir",
+        "accent": "#1CB7FF",
+        "seeAll": true,
+        "paginated": true
+      },
+      {
+        "id": "c42_seasonal_anime",
+        "component": "compactRow",
+        "title": "Anime de saison",
+        "accent": "#8E44AD"
+      },
+      {
+        "id": "c43_trending_music_videos",
+        "component": "compactRow",
+        "title": "Clips musicaux",
+        "accent": "#8E44AD"
+      },
+      {
+        "id": "c45_kids_and_family_movie_picks",
+        "component": "compactRow",
+        "title": "Kids & Famille",
+        "accent": "#8E44AD"
+      },
+      {
+        "id": "c46_first_words_numbers_and_life_skills",
+        "component": "compactRow",
+        "title": "Premiers mots et apprentissage",
+        "accent": "#8E44AD"
+      },
+      {
+        "id": "platforms",
+        "component": "collectionCards",
+        "title": "Plateformes",
+        "accent": "#00BCD4"
       }
     ]
   },
@@ -187,7 +330,58 @@
         "component": "grid",
         "columns": 3
       },
-      "filters": "chips"
+      "filters": "chips",
+      "searchPreview": true,
+      "tabs": [
+        {
+          "id": "movie",
+          "title": "Films",
+          "source": "custom",
+          "resultType": "movie"
+        },
+        {
+          "id": "series",
+          "title": "Séries",
+          "source": "custom",
+          "resultType": "series"
+        },
+        {
+          "id": "anime",
+          "title": "Anime",
+          "source": "custom",
+          "resultType": "anime"
+        },
+        {
+          "id": "shorttv",
+          "title": "Shorts",
+          "source": "custom",
+          "resultType": "shorttv"
+        },
+        {
+          "id": "kids",
+          "title": "Kids",
+          "source": "custom",
+          "resultType": "kids"
+        },
+        {
+          "id": "nollywood",
+          "title": "Nollywood",
+          "source": "custom",
+          "resultType": "nollywood"
+        },
+        {
+          "id": "music",
+          "title": "Musique",
+          "source": "custom",
+          "resultType": "music"
+        },
+        {
+          "id": "education",
+          "title": "Éducation",
+          "source": "custom",
+          "resultType": "education"
+        }
+      ]
     }
   },
   "player": {

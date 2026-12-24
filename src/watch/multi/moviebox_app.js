@@ -7,7 +7,7 @@ const watchtowerSources = [{
     "typeSource": "single",
     "isManga": false,
     "itemType": 1,
-    "version": "3.6.2",
+    "version": "3.7.0",
     "login": false,
     "forYou": false,
     "dateFormat": "",
@@ -21,23 +21,26 @@ const watchtowerSources = [{
     "paywall": "free",
     "hasSubtitles": true,
     "hasDub": true,
-    "notes": "MovieBox App v3.6.0 — supportsComments + section For You sur le home; author=releaseYear, artist=director+cast, country in genre list."
+    "notes": "MovieBox App v3.7.0 — accueil complet (hero, parcourir, catégories, plateformes, direct sport, ~40 étagères serveur), filtres serveur réels (genre/pays/année/langue/tri), onglets de recherche, pagination corrigée."
 }];
 
 // ══════════════════════════════════════════════════════════════
-//  MovieBox App  v3.6.0
-//  Nouveautés vs v1.6.0 :
-//   - Headers natifs complets : X-Language, X-Family-Mode,
-//     Accept-Country (bypass géo), Accept-Timezone
-//   - Préférences : Family Mode, Pays/Région, Fuseau horaire,
-//     Mode d'affichage (Standard/Compact/Confort)
-//   - Sections entièrement dynamiques depuis l'API (plus de
-//     liste op_N hardcodée — fallback minimal : carousel +
-//     catégories + catalogue uniquement)
-//   - Détection automatique du layout "ranked" par titre
-//     (fini les indices hardcodés [18,27])
-//   - Gestion d'erreur propre et traces explicites
-//   - Nombre de sections et items par page adaptatif
+//  MovieBox App  v3.7.0
+//  Nouveautés vs v3.6.x :
+//   - Accueil déclaratif (ui-layouts/moviebox_app.json) : hero,
+//     parcourir, catégories, plateformes, direct sport et toutes
+//     les étagères éditoriales du serveur (films, séries, anime,
+//     Nollywood, K/C-Drama, shorts, kids, musique…)
+//   - Résolution par slug + index : une étagère renommée côté
+//     serveur garde son contenu au lieu de devenir vide
+//   - Filtres réels POST /subject/filter : catalogue, genre,
+//     pays, année, langue et tri (ForYou / Latest / Rating)
+//   - Collections (HOME_CATEGORY) cliquables, titres résolus
+//   - Recherche : pagination page/perPage corrigée, X-Client-Token
+//     retiré quand le jeton de session est envoyé, onglets de
+//     recherche par catalogue, suggestions via search-suggest
+//   - Direct sport : matchs et lecture HLS depuis h5-sport-api
+//   - Détails : repli subjectId/detailPath et erreurs explicites
 // ══════════════════════════════════════════════════════════════
 
 // ── Serveurs natifs — le premier qui répond avec code=0 gagne ──
@@ -88,8 +91,15 @@ function mbNormalizeLanName(lanCode, lanName) {
 }
 
 var MB_H5_API    = "https://h5-api.aoneroom.com";
+var MB_SPORT_API = "https://h5-sport-api.aoneroom.com";
 var MB_ORIG      = "https://themoviebox.xyz";
 var MB_HOME_TTL  = 5 * 60 * 1000; // 5 minutes
+
+// Canaux de navigation du site (channelId de /subject/filter)
+var MB_TAB_CHANNELS = {
+    movie: 1, series: 2, music: 6, education: 5, shorttv: 7,
+    kids: 1001, nollywood: 1003, anime: 1006
+};
 
 // ── MD5 compact (X-Client-Token) ──────────────────────────────
 function mbMD5(str) {
@@ -168,27 +178,6 @@ function mbHeaders(lang, detailPath, familyMode, country, timezone, authToken) {
     }
     return h;
 }
-
-// ── Fallback minimal de sections (avant que le cache API soit chaud) ──
-// PAS de sections op_N hardcodées : elles sont 100% générées depuis l'API
-// via _buildDynamicSections(). Seuls carousel, catégories et catalogue
-// sont présents ici car ils ne dépendent pas de l'operatingList serveur.
-var MB_HOME_SECTIONS = [
-    { id: "carousel",      name: "\uD83C\uDFAC \u00C0 la une", layout: "banner",   color: "#1CB7FF" },
-    { id: "foryou",        name: "Pour vous",                    layout: "spotlight", color: "#FF6F00" },
-    // ── Onglets v4 (extraits de assets/appTab.json du APK 4.0.01) ──
-    // tabIds officiels : Trending=1, Movie=2, TV=5, Anime=8, ShortTV=13,
-    // Kids=23, Nollywood=28, Football=33, FightZone/Wrestling=37
-    { id: "cat_all",       name: "All",                          layout: "category", color: "#2C3E50" },
-    { id: "cat_action",    name: "Action",                       layout: "category", color: "#C0392B" },
-    { id: "cat_comedy",    name: "Com\u00E9die",                 layout: "category", color: "#D4AC0D" },
-    { id: "cat_animation", name: "Animation / Anime",            layout: "category", color: "#8E44AD", tabCode: "Animation" },
-    { id: "cat_adventure", name: "Aventure",                     layout: "category", color: "#1E8449" },
-    { id: "cat_romance",   name: "Romance",                      layout: "category", color: "#E91E63" },
-    { id: "cat_shorttv",   name: "ShortTV / R\u00E9els",         layout: "category", color: "#00BCD4", tabId: 13, tabCode: "ShortTV_Discover" },
-    { id: "cat_nollywood", name: "Nollywood",                    layout: "category", color: "#E53935", tabId: 28, tabCode: "Nollywood" },
-    { id: "catalogue",     name: "Catalogue",                    layout: "catalogue",color: "#7C4DFF" }
-];
 
 // ── Couleurs cycliques pour les sections dynamiques ─────────────
 var MB_SECTION_COLORS = [
@@ -310,17 +299,6 @@ class DefaultExtension extends MProvider {
     _prefPhoneCC()  { return this._pref("mb_phone_cc",    "+1"); }
 
     /**
-     * Nombre max de sections dynamiques retournées dans _buildDynamicSections.
-     * compact → 12 sections | standard → 25 | confort → 42 (toutes)
-     */
-    _prefMaxSections() {
-        var m = this._prefDisplayMode();
-        if (m === "compact")  return 12;
-        if (m === "confort")  return 42;
-        return 25; // standard
-    }
-
-    /**
      * Taille de page pour catalogue / recherche.
      * compact → 20 | standard → 30 | confort → 40
      */
@@ -358,7 +336,11 @@ class DefaultExtension extends MProvider {
                 detailPath:  s.detailPath  || s.detail_path  || "",
                 subjectType: s.subjectType || s.subject_type || 1
             }),
-            description: s.description || ""
+            description: s.description || [
+                s.genre || "",
+                (s.releaseDate || "").substring(0, 4),
+                s.countryName || s.country || ""
+            ].filter(function(x) { return !!x; }).join(" · ")
         };
     }
 
@@ -462,13 +444,10 @@ class DefaultExtension extends MProvider {
     async _apiSearch(query, page, typeVal, sortVal, genreVal, countryVal, lang) {
         var per     = this._prefPageSize();
         var p       = (page && page > 0) ? page : 1;
-        var payload = { keyword: query || "", pageNum: p, pageSize: per };
-        if (typeVal)    payload.subjectType = parseInt(typeVal, 10) || undefined;
-        if (sortVal)    payload.sortType    = sortVal;
-        if (genreVal)   payload.genre       = genreVal;
-        if (countryVal) payload.country     = countryVal;
-        // Filtre API par langue
-        if (lang && lang !== "en") payload.lan = lang;
+        // L'API ne lit que page/perPage : pageNum/pageSize renvoyait
+        // toujours la première page (pagination infinie cassée).
+        var payload = { keyword: query || "", page: p, perPage: per };
+        if (typeVal) payload.subjectType = parseInt(typeVal, 10) || undefined;
 
         // Deux tentatives : la 2ème force un refresh de token sur 401/403
         for (var attempt = 0; attempt < 2; attempt++) {
@@ -479,6 +458,9 @@ class DefaultExtension extends MProvider {
                 var hdrs = this._h(lang);
                 hdrs["content-type"]  = "application/json";
                 hdrs["Authorization"] = "Bearer " + token;
+                // /subject/search refuse "invalid token" quand le jeton de
+                // session et X-Client-Token sont envoyés ensemble.
+                delete hdrs["X-Client-Token"];
                 // Passer payload comme objet : le runtime Dart encode en JSON.
                 // JSON.stringify + json.encode = double-encodage → corps invalide.
                 var res = await new Client().post(
@@ -498,10 +480,9 @@ class DefaultExtension extends MProvider {
                 var items = d.items || d.subjects || d.subjectList || d.list || d.data || d.results || d.content || d.records || [];
                 var pager = d.pager || {};
                 var total = pager.totalCount || d.total || d.totalCount || d.count || 0;
-                var apiHasMore = pager.hasMore !== undefined
-                    ? pager.hasMore
-                    : (total > 0 ? (p * per < total) : true);
-                var hasMore = (items.length >= per) && apiHasMore;
+                var hasMore = pager.hasMore !== undefined
+                    ? !!pager.hasMore
+                    : (total > 0 ? (p * per < total) : items.length >= per);
                 var list = [];
                 for (var i = 0; i < items.length; i++) list.push(this._toItem(items[i]));
                 return { list: list, hasNextPage: hasMore };
@@ -527,267 +508,739 @@ class DefaultExtension extends MProvider {
         s.sort(function(a, b) { return parseFloat(b.imdbRatingValue) - parseFloat(a.imdbRatingValue); });
         return s;
     }
-    _filterLocal(all, typeVal, genreVal, countryVal) {
-        var CMAP = {
-            us:["us","usa","united states","american"],kr:["korea","korean","kr"],
-            jp:["japan","japanese","jp"],cn:["china","chinese","cn"],
-            fr:["france","french","fr"],gb:["uk","britain","british","gb"],
-            "in":["india","indian"],it:["italy","italian","it"],
-            de:["germany","german","de"],es:["spain","spanish","es"],
-            mx:["mexico","mexican","mx"],th:["thailand","thai","th"],
-            ng:["nigeria","nigerian","nollywood"],za:["south africa","south african"]
-        };
-        var typeNum = typeVal ? parseInt(typeVal, 10) : 0;
-        var genreLc = genreVal ? genreVal.toLowerCase() : "";
-        var cPats   = countryVal ? (CMAP[countryVal.toLowerCase()] || [countryVal.toLowerCase()]) : null;
-        var out = [];
-        for (var i = 0; i < all.length; i++) {
-            var s = all[i];
-            if (typeVal && s.subjectType !== typeNum) continue;
-            if (genreLc && (s.genre || "").toLowerCase().indexOf(genreLc) < 0) continue;
-            if (cPats) {
-                var co = (s.countryName || s.country || "").toLowerCase(), ok = false;
-                for (var p = 0; p < cPats.length; p++) { if (co.indexOf(cPats[p]) >= 0) { ok = true; break; } }
-                if (!ok) continue;
+
+    // ── Lecture des filtres (format SelectFilter Watchtower) ───────
+    _readFilters(filterList) {
+        var out = { channelId: 0, genre: "", country: "", year: "", sort: "Latest", classify: "" };
+        if (!filterList || !filterList.length) return out;
+        for (var i = 0; i < filterList.length; i++) {
+            var f = filterList[i];
+            if (!f || f.state === undefined || f.state === null) continue;
+            var idx  = typeof f.state === "number" ? f.state : parseInt(f.state, 10);
+            var vals = f.values || [];
+            var sel  = (vals.length > idx && vals[idx]) ? String(vals[idx].value || "") : "";
+            var nm   = String(f.name || "");
+            if (nm === "Catalogue" || nm === "Type") {
+                var ch = parseInt(sel, 10);
+                out.channelId = isNaN(ch) ? 0 : ch;
+            } else if (nm === "Genre") {
+                out.genre = sel;
+            } else if (nm === "Pays") {
+                out.country = sel;
+            } else if (nm === "Année") {
+                out.year = sel;
+            } else if (nm === "Tri") {
+                out.sort = sel || "Latest";
+            } else if (nm === "Langue") {
+                out.classify = sel;
             }
-            out.push(s);
+        }
+        if (out.sort === "Populaire") out.sort = "Rating";
+        else if (out.sort === "Récent") out.sort = "Latest";
+        if (!out.sort) out.sort = "Latest";
+        return out;
+    }
+
+    _itemSubjectType(item) {
+        try {
+            var p = JSON.parse((item && item.link) || "{}");
+            return parseInt(p.subjectType, 10) || 0;
+        } catch (_) { return 0; }
+    }
+
+    // Filtre local d'un onglet de recherche (l'API search n'a que subjectType).
+    _filterSearchTab(list, tabId, channelId) {
+        var out = [];
+        for (var i = 0; i < list.length; i++) {
+            var it   = list[i] || {};
+            var text = ((it.description || "") + " " + (it.name || "")).toLowerCase();
+            var type = this._itemSubjectType(it);
+            var keep = true;
+            if (tabId === "movie")          keep = type === 1;
+            else if (tabId === "series")    keep = type === 2;
+            else if (tabId === "shorttv")   keep = type === 7;
+            else if (tabId === "anime")     keep = type === 4 || text.indexOf("animation") >= 0 || text.indexOf("anime") >= 0;
+            else if (tabId === "kids")      keep = /family|animation|kids|children/.test(text);
+            else if (tabId === "nollywood") keep = text.indexOf("nigeria") >= 0;
+            else if (tabId === "music")     keep = type === 6 || text.indexOf("music") >= 0;
+            if (keep) out.push(it);
         }
         return out;
     }
 
-    // ── Lecture des filtres (format SelectFilter Watchtower) ───────
-    _readFilters(filterList) {
-        var typeVal = "", sortVal = "", genreVal = "", countryVal = "";
-        try {
-            if (!filterList || !filterList.length) return { typeVal: typeVal, sortVal: sortVal, genreVal: genreVal, countryVal: countryVal };
-            for (var i = 0; i < filterList.length; i++) {
-                var f = filterList[i];
-                if (!f || f.state === undefined || f.state === null) continue;
-                var idx  = typeof f.state === "number" ? f.state : parseInt(f.state, 10);
-                var vals = f.values || [];
-                var selVal = "";
-                if (vals.length > idx && vals[idx]) {
-                    selVal = vals[idx].value !== undefined ? String(vals[idx].value) : "";
-                }
-                var nm = f.name || "";
-                if      (nm === "Type")  typeVal    = selVal;
-                else if (nm === "Genre") genreVal   = selVal;
-                else if (nm === "Pays")  countryVal = selVal;
-                else if (nm === "Tri")   sortVal    = selVal;
-            }
-        } catch (_) {}
-        return { typeVal: typeVal, sortVal: sortVal, genreVal: genreVal, countryVal: countryVal };
-    }
-
-    // ─────────────────────────────────────────────────────────────
-    //  ACCUEIL — SYNC (contrainte plateforme)
-    //  • Si le cache API est chaud → sections 100% dynamiques
-    //    (titres et ordre exacts de l'API, jamais hardcodés)
-    //  • Sinon → fallback minimal : carousel + catégories + catalogue
-    // ─────────────────────────────────────────────────────────────
-// ── Construction dynamique des sections depuis l'API ──────────
-    // Les noms de sections viennent entièrement du serveur.
-    // Le layout "ranked" est auto-détecté sur le titre (pas d'indices hardcodés).
-    _buildDynamicSections(data) {
-        var sections = [
-            // Onglets navigation (extensible par chaque extension, pas hardcodes app-side)
-            { id: "__tab_0", name: "FightZone", layout: "__tab__" },
-            { id: "__tab_1", name: "Movie",     layout: "__tab__" },
-            { id: "__tab_2", name: "TV Shows",  layout: "__tab__" },
-            { id: "__tab_3", name: "Popular",   layout: "__tab__" },
-            { id: "carousel",      name: "\uD83C\uDFAC \u00C0 la une", layout: "banner",   color: "#1CB7FF" },
-            { id: "foryou",        name: "Pour vous",                    layout: "spotlight", color: "#FF6F00" },
-            { id: "cat_all",       name: "All",                          layout: "category", color: "#2C3E50" },
-            { id: "cat_action",    name: "Action",                       layout: "category", color: "#C0392B" },
-            { id: "cat_comedy",    name: "Com\u00E9die",                 layout: "category", color: "#D4AC0D" },
-            { id: "cat_animation", name: "Animation",                    layout: "category", color: "#8E44AD" },
-            { id: "cat_adventure", name: "Aventure",                     layout: "category", color: "#1E8449" },
-            { id: "cat_romance",   name: "Romance",                      layout: "category", color: "#E91E63" }
-        ];
-        var ops        = data.operatingList || [];
-        var maxSections = this._prefMaxSections ? this._prefMaxSections() : 25;
-
-        for (var i = 0; i < ops.length && i < maxSections; i++) {
-            if (!ops[i] || typeof ops[i] !== "object") continue;
-            var title  = String(ops[i].title || ops[i].name || ("Section " + i));
-            var titleL = title.toLowerCase();
-            // Détection automatique du layout "ranked" (classements numérotés)
-            var isRanked = (
-                titleL.indexOf("top 100") >= 0 ||
-                titleL.indexOf("must-watch") >= 0 ||
-                titleL.indexOf("rank") >= 0 ||
-                titleL.indexOf("classement") >= 0
-            );
-            sections.push({
-                id:     "op_" + i,
-                name:   title,
-                layout: isRanked ? "ranked" : "spotlight",
-                color:  MB_SECTION_COLORS[i % MB_SECTION_COLORS.length]
-            });
+    // Filtres de la page recherche appliqués aux résultats texte.
+    _filterSearchResults(list, f) {
+        if (!list || !list.length) return list;
+        var ch      = f.channelId;
+        var genre   = (f.genre   || "").toLowerCase();
+        var country = (f.country || "").toLowerCase();
+        var year    = f.year || "";
+        var hasFilter = (genre && genre !== "all") || (country && country !== "all")
+            || (year && year !== "all") || ch;
+        if (!hasFilter) return list;
+        var out = [];
+        for (var i = 0; i < list.length; i++) {
+            var it   = list[i] || {};
+            var text = ((it.description || "") + " " + (it.name || "")).toLowerCase();
+            var type = this._itemSubjectType(it);
+            var keep = true;
+            if (genre && genre !== "all")     keep = keep && text.indexOf(genre) >= 0;
+            if (country && country !== "all") keep = keep && text.indexOf(country) >= 0;
+            if (year && year !== "all" && /^\d{4}$/.test(year)) keep = keep && text.indexOf(year) >= 0;
+            if (ch === 1)         keep = keep && type === 1;
+            else if (ch === 2)    keep = keep && type === 2;
+            else if (ch === 7)    keep = keep && type === 7;
+            else if (ch === 1006) keep = keep && (type === 4 || text.indexOf("animation") >= 0 || text.indexOf("anime") >= 0);
+            else if (ch === 1001) keep = keep && /family|animation|kids|children/.test(text);
+            else if (ch === 1003) keep = keep && text.indexOf("nigeria") >= 0;
+            if (keep) out.push(it);
         }
-        sections.push({ id: "catalogue", name: "Catalogue", layout: "catalogue", color: "#7C4DFF" });
-        return sections;
+        return out.length ? out : list;
     }
 
-    async getCustomList(listId, page) {
+    // ─────────────────────────────────────────────────────────────
+    //  ACCUEIL — sections déclaratives (ui-layouts/moviebox_app.json)
+    //  Chaque section du layout porte un id stable résolu ici. Les ids
+    //  "s<n>_<slug>" / "c<n>_<slug>" / "l<n>_<slug>" gardent l'index
+    //  d'origine : si le serveur renomme une étagère, l'index sert de
+    //  repli pour ne pas laisser une section vide.
+    // ─────────────────────────────────────────────────────────────
+
+    _slug(s) {
+        var t = String(s == null ? "" : s).toLowerCase();
+        t = t.replace(/[àâäáãåā]/g, "a").replace(/[çć]/g, "c")
+             .replace(/[èéêëē]/g, "e").replace(/[ìíîï]/g, "i")
+             .replace(/ñ/g, "n").replace(/[òóôöõø]/g, "o")
+             .replace(/[ùúûü]/g, "u").replace(/[ýÿ]/g, "y")
+             .replace(/œ/g, "oe").replace(/æ/g, "ae")
+             .replace(/[’'"]/g, "");
+        t = t.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+        return t || "section";
+    }
+
+    _sectionRef(listId) {
+        var m = /^([scla])(\d+)_(.+)$/.exec(String(listId || ""));
+        if (!m) return null;
+        return { kind: m[1], index: parseInt(m[2], 10), slug: m[3] };
+    }
+
+    _ops(data) { return (data && data.operatingList) || []; }
+
+    _findOp(data, type, slug, fallbackIndex, preferIndex) {
+        var ops = this._ops(data);
+        if (preferIndex && fallbackIndex != null && ops[fallbackIndex]) {
+            var first = ops[fallbackIndex];
+            if (!type || first.type === type) return first;
+        }
+        if (slug) {
+            for (var i = 0; i < ops.length; i++) {
+                var op = ops[i];
+                if (!op || (type && op.type !== type)) continue;
+                if (this._slug(op.title) === slug) return op;
+            }
+        }
+        if (fallbackIndex != null && fallbackIndex >= 0 && ops[fallbackIndex]) {
+            var fb = ops[fallbackIndex];
+            if (!type || fb.type === type) return fb;
+        }
+        if (!slug && !preferIndex) {
+            for (var j = 0; j < ops.length; j++) {
+                if (ops[j] && (!type || ops[j].type === type)) return ops[j];
+            }
+        }
+        return null;
+    }
+
+    _collectionItem(name, imageUrl, listId, description) {
+        return {
+            name: name || "Collection",
+            imageUrl: imageUrl || "",
+            link: JSON.stringify({ collection: listId }),
+            collectionId: listId,
+            description: description || ""
+        };
+    }
+
+    _firstCover(op) {
+        if (!op) return "";
+        var subs = op.subjects || [];
+        if (subs.length) return this._cover(subs[0]);
+        var items = (op.customData && op.customData.items) || [];
+        for (var i = 0; i < items.length; i++) {
+            var it = items[i] || {};
+            if (it.image && it.image.url) return it.image.url;
+            if (it.subject) return this._cover(it.subject);
+        }
+        var banners = (op.banner && op.banner.items) || [];
+        for (var b = 0; b < banners.length; b++) {
+            if (banners[b] && banners[b].image && banners[b].image.url) return banners[b].image.url;
+        }
+        return "";
+    }
+
+    // ── Hero : bandeau éditorial (sujets + collections) ───────────
+    async _heroSection() {
         var data = await this._fetchHomeRaw();
-        var lang = this._prefLang();
-
-        // ── Carousel : bannerList de l'API, fallback operatingList[0] ─
-        // L'API H5 ne retourne pas toujours bannerList — on utilise
-        // la première section de operatingList comme fallback banner.
-        // ── Pour vous : feed personnalisé de l'app native ──────────
-        // Endpoints candidats du mobile BFF (géo-dépendants) avec
-        // repli automatique sur le catalogue populaire → section
-        // toujours remplie, jamais vide.
-        if (listId === "foryou") {
-            var langFy = this._prefLang();
-            var FY_ENDPOINTS = [
-                "/wefeed-mobile-bff/subject-api/for-you",
-                "/wefeed-mobile-bff/feed-api/for-you",
-                "/wefeed-mobile-bff/subject-api/recommend",
-                "/wefeed-mobile-bff/for-you"
-            ];
-            var fyItems = [];
-            for (var fe = 0; fe < MB_MOBILE_SERVERS.length && !fyItems.length; fe++) {
-                for (var fp = 0; fp < FY_ENDPOINTS.length && !fyItems.length; fp++) {
-                    try {
-                        var fyRes = await new Client().get(
-                            MB_MOBILE_SERVERS[fe] + FY_ENDPOINTS[fp]
-                                + "?pageNum=" + page + "&pageSize=24",
-                            this._h(langFy)
-                        );
-                        var fyJ; try { fyJ = JSON.parse(fyRes.body); } catch (_) { continue; }
-                        if (!fyJ || fyJ.code !== 0 || !fyJ.data) continue;
-                        var raw = fyJ.data.subjects || fyJ.data.list
-                               || fyJ.data.feedList || fyJ.data.items || [];
-                        for (var fi = 0; fi < raw.length; fi++) {
-                            var fs = raw[fi].subject || raw[fi];
-                            if (fs && typeof fs === "object" && fs.subjectId != null) {
-                                fyItems.push(this._toItem(fs));
-                            }
-                        }
-                    } catch (_) {}
-                }
+        var op = this._findOp(data, "BANNER", null, 0);
+        var banners = (op && op.banner && op.banner.items) || [];
+        var out = [], seen = {};
+        for (var i = 0; i < banners.length; i++) {
+            var b = banners[i] || {};
+            var item = null;
+            if (b.subject && typeof b.subject === "object" && (b.subject.subjectId || b.subject.detailPath)) {
+                item = this._toItem(b.subject);
+                if (!item.imageUrl && b.image) item.imageUrl = b.image.url || "";
+            } else if (b.subjectId && String(b.subjectId) !== "0" && b.detailPath) {
+                item = this._toItem(b);
+            } else if (b.deepLinkType === "HOME_CATEGORY" && b.url && String(b.url) !== "0") {
+                item = this._collectionItem(b.title, (b.image && b.image.url) || "", "rank_" + b.url, "");
             }
-            if (fyItems.length) return { list: fyItems, hasNextPage: false };
-            // Repli : catalogue populaire (jamais de section vide)
-            var fbRes = await this._apiCatalog(page, "", "0", "", "", langFy);
-            if (fbRes !== null) return fbRes;
-            return this._page(await this._fetchHome(), page);
+            if (!item) continue;
+            if (seen[item.link]) continue;
+            seen[item.link] = 1;
+            out.push(item);
         }
+        return { list: out, hasNextPage: false };
+    }
 
-        if (listId === "carousel") {
-            var banners = (data && data.bannerList && data.bannerList.length > 0)
-                ? data.bannerList : [];
-            // Fallback : première section operatingList → contenu vedette
-            if (!banners.length && data && data.operatingList && data.operatingList.length > 0) {
-                var op0 = data.operatingList[0];
-                if (op0 && typeof op0 === "object") {
-                    var op0subs = op0.subjects || op0.subjectList || [];
-                    for (var fb = 0; fb < op0subs.length; fb++) {
-                        if (op0subs[fb]) banners.push({ subject: op0subs[fb] });
-                    }
-                }
-            }
-            var items = [];
-            for (var b = 0; b < banners.length; b++) {
-                try {
-                    var bn  = banners[b];
-                    var sub = bn.subject || bn;
-                    if (Array.isArray(sub)) sub = sub[0] || bn;
-                    if (sub && typeof sub === "object") items.push(this._toItem(sub));
-                } catch (_) {}
-            }
-            return { list: items, hasNextPage: false };
-        }
-
-        // ── Catégories (filtrage local depuis le cache home) ───────
-        if (listId.indexOf("cat_") === 0) {
-            var all  = await this._fetchHome();
-            var catK = listId.slice(4);
-            if (catK === "all") return this._page(all, page);
-            var kwMap = {
-                action:    ["action"],
-                comedy:    ["comedy","com\u00E9die","comedie"],
-                animation: ["animation","animated"],
-                adventure: ["adventure","aventure"],
-                romance:   ["romance","romantique"]
+    // ── Filtre serveur paginé (POST /subject/filter) ───────────────
+    async _apiFilter(channelId, page, filters, lang) {
+        var per = Math.min(this._prefPageSize(), 40);
+        var p   = (page && page > 0) ? page : 1;
+        var body = {
+            channelId: channelId,
+            page:      p,
+            perPage:   per,
+            genre:     (filters && filters.genre)   || "All",
+            country:   (filters && filters.country) || "All",
+            year:      (filters && filters.year)    || "All",
+            sort:      (filters && filters.sort)    || "Latest"
+        };
+        if (filters && filters.classify) body.classify = filters.classify;
+        try {
+            var res = await new Client().post(
+                MB_H5_API + "/wefeed-h5api-bff/subject/filter",
+                this._h(lang),
+                body
+            );
+            var j; try { j = JSON.parse(res.body); } catch (_) { return null; }
+            if (!j || j.code !== 0 || !j.data) return null;
+            var items = j.data.items || [];
+            var pager = j.data.pager || {};
+            var list  = [];
+            for (var i = 0; i < items.length; i++) list.push(this._toItem(items[i]));
+            return {
+                list:        list,
+                hasNextPage: pager.hasMore !== undefined ? !!pager.hasMore : items.length >= per,
+                total:       parseInt(pager.totalCount, 10) || undefined
             };
-            var kws      = kwMap[catK] || [catK];
-            var filtered = [];
-            for (var i = 0; i < all.length; i++) {
-                var g = ((all[i].genre || "") + " " + (all[i].title || "")).toLowerCase();
-                for (var k = 0; k < kws.length; k++) {
-                    if (g.indexOf(kws[k]) >= 0) { filtered.push(all[i]); break; }
+        } catch (_) { return null; }
+    }
+
+    // ── Liste de classement paginée (ranking-list/content) ─────────
+    async _rankingSection(rankingId, page) {
+        var p = (page && page > 0) ? page : 1;
+        var sizes = [Math.min(this._prefPageSize(), 40), 20];
+        for (var s = 0; s < sizes.length; s++) {
+            try {
+                var res = await new Client().get(
+                    MB_H5_API + "/wefeed-h5api-bff/ranking-list/content?id=" + encodeURIComponent(rankingId)
+                        + "&page=" + p + "&perPage=" + sizes[s],
+                    this._h(this._prefLang())
+                );
+                var j; try { j = JSON.parse(res.body); } catch (_) { continue; }
+                if (!j || j.code !== 0 || !j.data) continue;
+                var items = j.data.subjectList || j.data.items || [];
+                var pager = j.data.pager || {};
+                var list  = [];
+                for (var i = 0; i < items.length; i++) list.push(this._toItem(items[i]));
+                return {
+                    list:        list,
+                    hasNextPage: pager.hasMore !== undefined ? !!pager.hasMore : false,
+                    total:       parseInt(pager.totalCount, 10) || undefined
+                };
+            } catch (_) {}
+        }
+        return { list: [], hasNextPage: false };
+    }
+
+    // ── Tendances (subject/trending) ───────────────────────────────
+    async _trendingSection(page) {
+        var p = (page && page > 0) ? page : 1;
+        try {
+            var res = await new Client().get(
+                MB_H5_API + "/wefeed-h5api-bff/subject/trending?tabId=2&page=" + p + "&perPage=18",
+                this._h(this._prefLang())
+            );
+            var j; try { j = JSON.parse(res.body); } catch (_) { return null; }
+            if (!j || j.code !== 0 || !j.data) return null;
+            var items = j.data.subjectList || j.data.items || [];
+            var pager = j.data.pager || {};
+            var list  = [];
+            for (var i = 0; i < items.length; i++) list.push(this._toItem(items[i]));
+            return {
+                list:        list,
+                hasNextPage: pager.hasMore !== undefined ? !!pager.hasMore : items.length >= 18,
+                total:       parseInt(pager.totalCount, 10) || undefined
+            };
+        } catch (_) { return null; }
+    }
+
+    // ── Direct (sports) ────────────────────────────────────────────
+    _sportsHeaders() {
+        var h = this._h(this._prefLang());
+        // h5-sport-api refuse la requête quand le jeton de session et
+        // X-Client-Token partent ensemble.
+        delete h["Authorization"];
+        h["Origin"]  = "https://sportsnow.top";
+        h["Referer"] = "https://sportsnow.top/";
+        return h;
+    }
+
+    _matchItem(m) {
+        var t1 = m.team1 || {}, t2 = m.team2 || {};
+        var n1 = t1.name || "Équipe 1", n2 = t2.name || "Équipe 2";
+        var score = "";
+        if (m.status !== "MatchNotStart"
+            && t1.score !== undefined && t1.score !== "" && t2.score !== undefined && t2.score !== "") {
+            score = String(t1.score) + " - " + String(t2.score);
+        }
+        var when = m.timeDesc
+            || (m.status === "MatchNotStart" ? "À venir"
+                : m.status === "Living" ? "En direct"
+                : m.status === "MatchEnded" ? "Terminé" : "");
+        var bits = [];
+        if (m.league) bits.push(m.league);
+        if (when) bits.push(when);
+        if (score) bits.push(score);
+        return {
+            name:        n1 + " vs " + n2,
+            imageUrl:    t1.avatar || t2.avatar || "",
+            description: bits.join(" · "),
+            link: JSON.stringify({
+                kind:     "live",
+                matchId:  String(m.id || ""),
+                playPath: m.playPath || "",
+                title:    n1 + " vs " + n2,
+                league:   m.league || ""
+            })
+        };
+    }
+
+    async _sportsMatches(sport, page) {
+        var p = (page && page > 0) ? page : 1;
+        var wanted = String(sport || "").toLowerCase();
+        try {
+            var res = await new Client().get(
+                MB_SPORT_API + "/wefeed-h5api-bff/live/match-list-v5?page=" + p + "&pageSize=20",
+                this._sportsHeaders()
+            );
+            var j; try { j = JSON.parse(res.body); } catch (_) { return { list: [], hasNextPage: false }; }
+            if (!j || j.code !== 0 || !j.data) return { list: [], hasNextPage: false };
+            var list = j.data.list || [];
+            var out  = [];
+            for (var i = 0; i < list.length; i++) {
+                var m = list[i] || {};
+                if (wanted && String(m.type || "").toLowerCase() !== wanted) continue;
+                out.push(this._matchItem(m));
+            }
+            // match-list-v5 ignore la pagination : une seule page suffit.
+            return { list: out, hasNextPage: false };
+        } catch (_) { return { list: [], hasNextPage: false }; }
+    }
+
+    // ── Cartes de navigation ───────────────────────────────────────
+    async _browseSection() {
+        var data = await this._fetchHomeRaw();
+        var self = this;
+        function rail(slug, idx) { return self._findOp(data, "SUBJECTS_MOVIE", slug, idx); }
+        function custom(slug)   { return self._findOp(data, "CUSTOM", slug, null); }
+        function cover(op)      { return self._firstCover(op); }
+        var cards = [
+            ["Films",            "tab_1",    cover(rail("popular_movie", 4))],
+            ["Séries",           "tab_2",    cover(rail("popular_series", 3))],
+            ["Anime",            "tab_1006", cover(rail("anime", 27))],
+            ["Shorts",           "tab_7",    cover(rail("trending_short_drama", 33))],
+            ["Kids",             "tab_1001", cover(custom("kids_and_family_movie_picks"))],
+            ["Nollywood",        "tab_1003", cover(rail("nollywood", 19))],
+            ["Musique",          "tab_6",    cover(custom("trending_music_videos"))],
+            ["Éducation",        "tab_5",    cover(custom("early_learning_songs"))],
+            ["Sport en direct",  "live_football", ""]
+        ];
+        var out = [];
+        for (var i = 0; i < cards.length; i++) {
+            out.push(this._collectionItem(cards[i][0], cards[i][2], cards[i][1], ""));
+        }
+        return { list: out, hasNextPage: false };
+    }
+
+    async _categoriesSection() {
+        var data = await this._fetchHomeRaw();
+        var op = this._findOp(data, "FILTER", "categories", 7);
+        var filters = (op && op.filters) || [];
+        var out = [];
+        for (var i = 0; i < filters.length; i++) {
+            var f = filters[i] || {};
+            out.push(this._collectionItem(
+                f.title || "Catégorie",
+                (f.image && f.image.url) || "",
+                "filter_" + this._slug(f.title),
+                ""
+            ));
+        }
+        return { list: out, hasNextPage: false };
+    }
+
+    async _platformsSection() {
+        var data = await this._fetchHomeRaw();
+        var plats = (data && data.platformList) || [];
+        var out = [];
+        for (var i = 0; i < plats.length; i++) {
+            var name = (plats[i] && plats[i].name) || "";
+            if (!name) continue;
+            out.push(this._collectionItem(
+                name, "", "platform_" + this._slug(name),
+                plats[i].uploadBy ? "Ajouts de " + plats[i].uploadBy : ""
+            ));
+        }
+        return { list: out, hasNextPage: false };
+    }
+
+    async _comingSoonSection(page) {
+        if (page > 1) return { list: [], hasNextPage: false };
+        var data = await this._fetchHomeRaw();
+        var op = this._findOp(data, "APPOINTMENT_LIST", null, null);
+        var subjects = (op && op.subjects) || [];
+        var out = [];
+        for (var i = 0; i < subjects.length; i++) out.push(this._toItem(subjects[i]));
+        return { list: out, hasNextPage: false };
+    }
+
+    // ── Collections (cartes cliquables) ───────────────────────────
+    _parseFilterQuery(query) {
+        var q = String(query || "");
+        var tab = /(?:^|[?&])tabId=(\d+)/.exec(q);
+        var m   = /(?:^|[?&])filterType=([^&]+)/.exec(q);
+        var f   = {};
+        if (m) {
+            try { f = JSON.parse(decodeURIComponent(m[1])); }
+            catch (_) { try { f = JSON.parse(m[1]); } catch (_) {} }
+        }
+        var channel = parseInt(f.channelId, 10);
+        if (!channel) {
+            // Les liens "type=/home/movieFilter&tabId=..." utilisent leurs
+            // propres onglets : 2 = films, 5 = séries.
+            channel = (tab && parseInt(tab[1], 10) === 5) ? 2 : 1;
+        }
+        delete f.channelId;
+        return { channelId: channel, filters: f };
+    }
+
+    async _filterSection(slug, page) {
+        var data = await this._fetchHomeRaw();
+        var op = this._findOp(data, "FILTER", "categories", 7);
+        var filters = (op && op.filters) || [];
+        var chosen = null;
+        for (var i = 0; i < filters.length; i++) {
+            if (this._slug(filters[i] && filters[i].title) === slug) { chosen = filters[i]; break; }
+        }
+        if (!chosen) return { list: [], hasNextPage: false };
+        var parsed = this._parseFilterQuery(chosen.query);
+        var res = await this._apiFilter(parsed.channelId, page, parsed.filters, this._prefLang());
+        if (res && res.list.length) return res;
+        if (parsed.filters.classify) {
+            var relaxed = Object.assign({}, parsed.filters);
+            delete relaxed.classify;
+            var r2 = await this._apiFilter(parsed.channelId, page, relaxed, this._prefLang());
+            if (r2 && r2.list.length) return r2;
+        }
+        return res || { list: [], hasNextPage: false };
+    }
+
+    async _tabSection(channelId, page) {
+        var ch = parseInt(channelId, 10);
+        if (!ch && ch !== 0) return { list: [], hasNextPage: false };
+        var res = await this._apiFilter(ch, page, { sort: ch === 0 ? "ForYou" : "Latest" }, this._prefLang());
+        if ((!res || !res.list.length) && this._prefLang() !== "en") {
+            res = await this._apiFilter(ch, page, { sort: "Latest" }, "en");
+        }
+        return res || { list: [], hasNextPage: false };
+    }
+
+    async _platformSection(name, page) {
+        var p = (page && page > 0) ? page : 1;
+        var wanted = String(name || "").replace(/_/g, " ");
+        var data = await this._fetchHomeRaw();
+        var plats = (data && data.platformList) || [];
+        var exact = wanted;
+        for (var i = 0; i < plats.length; i++) {
+            if (this._slug(plats[i] && plats[i].name) === this._slug(wanted)) {
+                exact = plats[i].name;
+                break;
+            }
+        }
+        try {
+            var res = await new Client().get(
+                MB_H5_API + "/wefeed-h5api-bff/platform/play-list?page=" + p
+                    + "&perPage=6&platform=" + encodeURIComponent(exact),
+                this._h(this._prefLang())
+            );
+            var j; try { j = JSON.parse(res.body); } catch (_) { return { list: [], hasNextPage: false }; }
+            if (!j || j.code !== 0 || !j.data) return { list: [], hasNextPage: false };
+            var months = j.data.monthList || [];
+            var out = [], seen = {};
+            for (var m = 0; m < months.length; m++) {
+                var subs = months[m].subjects || [];
+                for (var s = 0; s < subs.length; s++) {
+                    var sub = subs[s] || {};
+                    var sid = String(sub.subjectId || "");
+                    if (sid && seen[sid]) continue;
+                    if (sid) seen[sid] = 1;
+                    out.push(this._toItem(sub));
                 }
             }
-            return this._page(filtered, page);
+            return { list: out, hasNextPage: !!(j.data.pager && j.data.pager.hasMore) };
+        } catch (_) { return { list: [], hasNextPage: false }; }
+    }
+
+    async _searchTabSection(listId, page) {
+        var rest = listId.substring("search_tab:".length);
+        var sep  = rest.indexOf(":");
+        var tabId = sep >= 0 ? rest.substring(0, sep) : rest;
+        var query = "";
+        if (sep >= 0) {
+            try { query = decodeURIComponent(rest.substring(sep + 1)); }
+            catch (_) { query = rest.substring(sep + 1); }
+        }
+        var ch = MB_TAB_CHANNELS[tabId];
+        if (ch === undefined) ch = 1;
+        if (!query) return this._tabSection(ch, page);
+        var res = await this._apiSearch(query, page, "", "", "", "", this._prefLang());
+        if (!res) return { list: [], hasNextPage: false };
+        var kept = this._filterSearchTab(res.list, tabId, ch);
+        return { list: kept.length ? kept : res.list, hasNextPage: res.hasNextPage };
+    }
+
+    // ── Sections du layout ────────────────────────────────────────
+    async _railSection(ref, page) {
+        var data = await this._fetchHomeRaw();
+        var op = this._findOp(data, "SUBJECTS_MOVIE", ref.slug, ref.index);
+        if (!op) return { list: [], hasNextPage: false };
+        var rankingId = op.genreTopId || op.itemDataId || "";
+        if (rankingId && String(rankingId) !== "0") {
+            var ranked = await this._rankingSection(rankingId, page);
+            if (ranked.list.length) return ranked;
+        }
+        return this._page(op.subjects || [], page);
+    }
+
+    // Titre d'une collection (les cartes HOME_CATEGORY n'en portent pas :
+    // l'affiche est le titre, mais la carte de l'app affiche aussi du texte).
+    async _rankTitle(id) {
+        this._rankTitleCache = this._rankTitleCache || {};
+        if (Object.prototype.hasOwnProperty.call(this._rankTitleCache, id)) {
+            return this._rankTitleCache[id];
+        }
+        try {
+            var res = await new Client().get(
+                MB_H5_API + "/wefeed-h5api-bff/ranking-list/content?id=" + encodeURIComponent(id)
+                    + "&page=1&perPage=1",
+                this._h(this._prefLang())
+            );
+            var j; try { j = JSON.parse(res.body); } catch (_) { j = null; }
+            var t = (j && j.code === 0 && j.data && j.data.title) || "";
+            if (t) this._rankTitleCache[id] = t;
+            return t;
+        } catch (_) { return ""; }
+    }
+
+    async _customItems(op) {
+        var items = (op && op.customData && op.customData.items) || [];
+        var out = [], pending = [], self = this;
+        for (var i = 0; i < items.length; i++) {
+            var it = items[i] || {};
+            if (it.subject && typeof it.subject === "object") {
+                out.push(this._toItem(it.subject));
+                continue;
+            }
+            if (it.deepLinkType === "HOME_CATEGORY" && it.url && String(it.url) !== "0") {
+                var entry = this._collectionItem(
+                    it.title,
+                    (it.image && it.image.url) || "",
+                    "rank_" + it.url,
+                    ""
+                );
+                out.push(entry);
+                if (!it.title && pending.length < 16) pending.push({ entry: entry, id: String(it.url) });
+                continue;
+            }
+            if (it.subjectId && String(it.subjectId) !== "0") out.push(this._toItem(it));
+        }
+        for (var p = 0; p < pending.length; p += 5) {
+            await Promise.all(pending.slice(p, p + 5).map(function(b) {
+                return self._rankTitle(b.id).then(function(t) {
+                    if (t) b.entry.name = t;
+                });
+            }));
+        }
+        for (var k = 0; k < out.length; k++) {
+            if (!out[k].name || out[k].name === "Collection") out[k].name = "Collection " + (k + 1);
+        }
+        return out;
+    }
+
+    async _customSection(ref, page) {
+        if (page > 1) return { list: [], hasNextPage: false };
+        var data = await this._fetchHomeRaw();
+        var op = this._findOp(data, "CUSTOM", ref.slug, ref.index);
+        return { list: await this._customItems(op), hasNextPage: false };
+    }
+
+    async _appointmentSection(ref, page) {
+        if (page > 1) return { list: [], hasNextPage: false };
+        var data = await this._fetchHomeRaw();
+        var op = this._findOp(data, "APPOINTMENT_LIST", ref.slug, ref.index);
+        var subjects = (op && op.subjects) || [];
+        var out = [];
+        for (var i = 0; i < subjects.length; i++) out.push(this._toItem(subjects[i]));
+        return { list: out, hasNextPage: false };
+    }
+
+    async _liveSection(ref, page) {
+        var data = await this._fetchHomeRaw();
+        var op = this._findOp(data, "SPORT_LIVE", ref.slug, ref.index, true);
+        var sport = "";
+        if (op && op.url) {
+            var sm = /sportType=([a-z0-9_-]+)/i.exec(op.url);
+            if (sm) sport = sm[1].toLowerCase();
+        }
+        return this._sportsMatches(sport, page);
+    }
+
+    async _opSection(index, page) {
+        var data = await this._fetchHomeRaw();
+        var ops = this._ops(data);
+        var op = ops[index];
+        if (!op) return { list: [], hasNextPage: false };
+        if (op.type === "SUBJECTS_MOVIE" || op.type === "APPOINTMENT_LIST") {
+            return this._page(op.subjects || [], page);
+        }
+        if (op.type === "CUSTOM") return { list: await this._customItems(op), hasNextPage: false };
+        if (op.type === "SPORT_LIVE") {
+            var sport = "";
+            var sm = /sportType=([a-z0-9_-]+)/i.exec(op.url || "");
+            if (sm) sport = sm[1].toLowerCase();
+            return this._sportsMatches(sport, page);
+        }
+        if (op.type === "BANNER") return this._heroSection();
+        if (op.type === "FILTER") {
+            var filters = op.filters || [];
+            if (filters.length) return this._filterSection(this._slug(filters[0].title), page);
+        }
+        return { list: [], hasNextPage: false };
+    }
+
+    async _forYouSection(page) {
+        var fy = await this._apiFilter(0, page, { sort: "ForYou" }, this._prefLang());
+        if (fy && fy.list.length) {
+            var keep = [];
+            for (var i = 0; i < fy.list.length; i++) {
+                if (this._itemSubjectType(fy.list[i]) !== 6) keep.push(fy.list[i]);
+            }
+            if (keep.length) fy.list = keep;
+            return fy;
+        }
+        return (await this._trendingSection(page)) || { list: [], hasNextPage: false };
+    }
+
+    async _catalogueSection(page) {
+        var res = await this._apiFilter(0, page, { sort: "Latest" }, this._prefLang());
+        if (res && res.list.length) return res;
+        var cat = await this._apiCatalog(page, "", "0", "", "", this._prefLang());
+        if (cat !== null) return cat;
+        return this._page(await this._fetchHome(), page);
+    }
+
+    // ── Point d'entrée des sections ───────────────────────────────
+    async getCustomList(listId, page) {
+        var id = String(listId || "");
+        var p  = (page && page > 0) ? page : 1;
+
+        if (id === "hero" || id === "carousel") return this._heroSection();
+        if (id === "browse")     return this._browseSection();
+        if (id === "categories") return this._categoriesSection();
+        if (id === "platforms")  return this._platformsSection();
+        if (id === "comingsoon" || id === "coming_soon") return this._comingSoonSection(p);
+        if (id === "catalogue")  return this._catalogueSection(p);
+        if (id === "live_football") return this._sportsMatches("football", p);
+        if (id === "live_all")      return this._sportsMatches("", p);
+        if (id === "foryou" || id === "trending") return this._forYouSection(p);
+
+        if (id.indexOf("rank_") === 0)       return this._rankingSection(id.substring(5), p);
+        if (id.indexOf("filter_") === 0)     return this._filterSection(id.substring(7), p);
+        if (id.indexOf("tab_") === 0)        return this._tabSection(id.substring(4), p);
+        if (id.indexOf("platform_") === 0)   return this._platformSection(id.substring(9), p);
+        if (id.indexOf("search_tab:") === 0) return this._searchTabSection(id, p);
+
+        var ref = this._sectionRef(id);
+        if (ref) {
+            if (ref.kind === "s") return this._railSection(ref, p);
+            if (ref.kind === "c") return this._customSection(ref, p);
+            if (ref.kind === "l") return this._liveSection(ref, p);
+            if (ref.kind === "a") return this._appointmentSection(ref, p);
         }
 
-        // ── Sections dynamiques : op_N → operatingList[N] de l'API ─
-        // Contenu toujours lu depuis le cache fraîchement rempli par
-        // _fetchHomeRaw(). Aucun nom ni ordre n'est hardcodé ici.
-        if (listId.indexOf("op_") === 0) {
-            var idx = parseInt(listId.slice(3), 10);
-            var ops = (data && data.operatingList) ? data.operatingList : [];
-            if (!isNaN(idx) && ops[idx]) {
-                var subs = ops[idx].subjects || ops[idx].subjectList || [];
-                var list = [];
-                for (var j = 0; j < subs.length; j++) list.push(this._toItem(subs[j]));
-                return { list: list, hasNextPage: false };
-            }
-            return { list: [], hasNextPage: false };
-        }
-
-        // ── Catalogue infini (paginé via /catalog) ─────────────────
-        if (listId === "catalogue") {
-            var res = await this._apiCatalog(page, "", "0", "", "", lang);
-            if (res !== null) return res;
-            if (lang !== "en") {
-                res = await this._apiCatalog(page, "", "0", "", "", "en");
-                if (res !== null) return res;
-            }
-            return this._page(await this._fetchHome(), page);
-        }
+        var legacy = /^op_(\d+)$/.exec(id);
+        if (legacy) return this._opSection(parseInt(legacy[1], 10), p);
 
         return { list: [], hasNextPage: false };
     }
 
     async getPopular(page) {
-        var lang = this._prefLang();
-        var res  = await this._apiCatalog(page, "", "0", "", "", lang);
-        if (res !== null) return res;
-        if (lang !== "en") {
-            res = await this._apiCatalog(page, "", "0", "", "", "en");
-            if (res !== null) return res;
-        }
+        var res = await this._apiFilter(0, page, { sort: "Rating" }, this._prefLang());
+        if (res && res.list.length) return res;
+        var cat = await this._apiCatalog(page, "", "0", "", "", this._prefLang());
+        if (cat !== null) return cat;
         return this._page(await this._fetchHome(), page);
     }
 
     async getLatestUpdates(page) {
-        var lang = this._prefLang();
-        var res  = await this._apiCatalog(page, "", "1", "", "", lang);
-        if (res !== null) return res;
-        if (lang !== "en") {
-            res = await this._apiCatalog(page, "", "1", "", "", "en");
-            if (res !== null) return res;
-        }
+        var res = await this._apiFilter(0, page, { sort: "Latest" }, this._prefLang());
+        if (res && res.list.length) return res;
+        var cat = await this._apiCatalog(page, "", "1", "", "", this._prefLang());
+        if (cat !== null) return cat;
         return this._page(this._sortLatest(await this._fetchHome()), page);
     }
 
     async getSuggestions(query) {
         var q = (query || "").trim();
         if (!q || q.length < 2) return [];
+        // /subject/search-suggest est public (pas de jeton requis) et renvoie
+        // directement les mots proposés.
         try {
-            var res = await this._apiSearch(q, 1, "", "", "", "", this._prefLang());
-            if (!res || !res.list) return [];
+            var res = await new Client().post(
+                MB_H5_API + "/wefeed-h5api-bff/subject/search-suggest",
+                this._h(this._prefLang()),
+                { keyword: q, perPage: 10 }
+            );
+            var j; try { j = JSON.parse(res.body); } catch (_) {}
+            var items = (j && j.code === 0 && j.data && j.data.items) || [];
             var out = [];
-            for (var i = 0; i < res.list.length && i < 8; i++) {
-                var nm = res.list[i].name || "";
-                if (nm) out.push(nm);
+            for (var i = 0; i < items.length && out.length < 8; i++) {
+                var word = (items[i] && items[i].word) || "";
+                if (word && out.indexOf(word) < 0) out.push(word);
             }
-            return out;
+            if (out.length) return out;
+        } catch (_) {}
+        try {
+            var fallback = await this._apiSearch(q, 1, "", "", "", "", this._prefLang());
+            if (!fallback || !fallback.list) return [];
+            var names = [];
+            for (var k = 0; k < fallback.list.length && k < 8; k++) {
+                var nm = fallback.list[k].name || "";
+                if (nm) names.push(nm);
+            }
+            return names;
         } catch (_) { return []; }
     }
 
@@ -839,33 +1292,40 @@ class DefaultExtension extends MProvider {
         var filters = this._readFilters(filterList);
         var q       = (query || "").trim();
 
-        if (q) {
-            var res = await this._apiSearch(q, page, filters.typeVal, filters.sortVal, filters.genreVal, filters.countryVal, lang);
-            if (res !== null) {
-                if (res.list && res.list.length && lang !== "en") {
-                    res.list = this._filterLangResults(res.list, lang);
-                }
-                return res;
+        if (!q) {
+            // Parcours par filtres : POST /subject/filter respecte
+            // genre, pays, année, tri et la pagination.
+            var res = await this._apiFilter(filters.channelId, page, filters, lang);
+            if (res === null && lang !== "en") {
+                res = await this._apiFilter(filters.channelId, page, filters, "en");
             }
-            // Fallback anglais uniquement sur erreur réseau (res === null)
-            if (lang !== "en") {
-                res = await this._apiSearch(q, page, filters.typeVal, filters.sortVal, filters.genreVal, filters.countryVal, "en");
-                if (res !== null) {
-                    if (res.list && res.list.length) res.list = this._filterLangResults(res.list, lang);
-                    return res;
-                }
+            if (res === null) {
+                res = await this._apiFilter(filters.channelId, page, { sort: filters.sort }, lang);
             }
-            throw new Error("Recherche indisponible — v\u00E9riez votre connexion ou r\u00E9essayez.");
-
-        } else {
-            var cat = await this._apiCatalog(page, filters.typeVal, filters.sortVal, filters.genreVal, filters.countryVal, lang);
-            if (cat !== null) return cat;
-            if (lang !== "en") {
-                cat = await this._apiCatalog(page, filters.typeVal, filters.sortVal, filters.genreVal, filters.countryVal, "en");
-                if (cat !== null) return cat;
+            if (res === null) {
+                throw new Error("Catalogue indisponible \u2014 v\u00E9rifiez votre connexion ou r\u00E9essayez.");
             }
-            throw new Error("Catalogue indisponible — v\u00E9rifiez votre connexion ou r\u00E9essayez.");
+            return res;
         }
+
+        // Recherche texte : l'API n'accepte que le type de sujet.
+        var typeVal = "";
+        if (filters.channelId === 1) typeVal = "1";
+        else if (filters.channelId === 2) typeVal = "2";
+        else if (filters.channelId === 7) typeVal = "7";
+
+        var found = await this._apiSearch(q, page, typeVal, "", "", "", lang);
+        if (found === null && lang !== "en") {
+            found = await this._apiSearch(q, page, typeVal, "", "", "", "en");
+        }
+        if (found === null) {
+            throw new Error("Recherche indisponible \u2014 v\u00E9rifiez votre connexion ou r\u00E9essayez.");
+        }
+        if (found.list && found.list.length && lang !== "en") {
+            found.list = this._filterLangResults(found.list, lang);
+        }
+        found.list = this._filterSearchResults(found.list, filters);
+        return found;
     }
 
     // ── Détails d'un titre ─────────────────────────────────────────
@@ -880,21 +1340,41 @@ class DefaultExtension extends MProvider {
             return { name: "Unknown", imageUrl: "", description: "", genre: [], status: 0, chapters: [] };
         }
 
-        var param = detailPath
-            ? ("detailPath=" + encodeURIComponent(detailPath))
-            : ("subjectId="  + encodeURIComponent(subjectId));
+        var params = [];
+        if (detailPath) {
+            params.push("detailPath=" + encodeURIComponent(detailPath)
+                + (subjectId ? "&subjectId=" + encodeURIComponent(subjectId) : ""));
+        }
+        if (subjectId) params.push("subjectId=" + encodeURIComponent(subjectId));
 
-        var j = null;
-        try {
-            var res = await new Client().get(
-                MB_H5_API + "/wefeed-h5api-bff/detail?" + param,
-                this._h(this._prefLang(), detailPath)
-            );
-            try { j = JSON.parse(res.body); } catch (_) {}
-        } catch (_) {}
+        // Certaines régions refusent la paire jeton de session +
+        // X-Client-Token : on réessaie avec un seul des deux.
+        var variants = [
+            function(h) { return h; },
+            function(h) { var c = Object.assign({}, h); delete c["Authorization"]; return c; },
+            function(h) { var c = Object.assign({}, h); delete c["X-Client-Token"]; return c; }
+        ];
+        var j = null, lastCode = 0;
+        for (var pi = 0; pi < params.length; pi++) {
+            for (var vi = 0; vi < variants.length; vi++) {
+                try {
+                    var res = await new Client().get(
+                        MB_H5_API + "/wefeed-h5api-bff/detail?" + params[pi],
+                        variants[vi](this._h(this._prefLang(), detailPath))
+                    );
+                    try { j = JSON.parse(res.body); } catch (_) { j = null; }
+                } catch (_) { j = null; }
+                if (j && j.code === 0 && j.data && j.data.subject) break;
+                if (j && j.code) lastCode = j.code;
+            }
+            if (j && j.code === 0 && j.data && j.data.subject) break;
+        }
 
         if (!j || j.code !== 0 || !j.data || !j.data.subject) {
-            return { name: "Unknown", imageUrl: "", description: "", genre: [], status: 0, chapters: [] };
+            if (lastCode === 403) {
+                throw new Error("D\u00E9tails indisponibles (403) \u2014 r\u00E9essayez ou changez de r\u00E9gion.");
+            }
+            throw new Error("D\u00E9tails indisponibles \u2014 v\u00E9rifiez votre connexion ou r\u00E9essayez.");
         }
 
         var s    = j.data.subject;
@@ -1258,6 +1738,22 @@ class DefaultExtension extends MProvider {
     async getVideoList(url) {
         var payload;
         try { payload = JSON.parse(url); } catch (_) { throw new Error("URL de chapitre invalide"); }
+
+        // Match en direct (section sport) : l'API fournit un HLS signé.
+        if (payload.kind === "live") {
+            var liveUrl = payload.playPath || "";
+            if (!liveUrl) {
+                throw new Error("Pas de flux pour ce match (terminé ou pas encore commencé).");
+            }
+            return [{
+                url:         liveUrl,
+                originalUrl: liveUrl,
+                quality:     "Direct" + (payload.league ? " · " + payload.league : ""),
+                headers:     { "Referer": "https://sportsnow.top/", "Origin": "https://sportsnow.top" },
+                subtitles:   []
+            }];
+        }
+
         var subjectId  = payload.subjectId  || "";
         var detailPath = payload.detailPath || "";
         var se  = (payload.se  !== undefined) ? payload.se  : 0;
@@ -1513,75 +2009,82 @@ class DefaultExtension extends MProvider {
 
     // ── Filtres de parcours ────────────────────────────────────────
     getFilterList() {
+        var genres = ["Action","Adventure","Animation","Biography","Comedy","Crime",
+            "Documentary","Drama","Family","Fantasy","Film-Noir","Game-Show","History",
+            "Horror","Music","Musical","Mystery","News","Reality-TV","Romance","Sci-Fi",
+            "Short","Sport","Talk-Show","Thriller","War","Western","Other"];
+        var countries = ["United States","United Kingdom","Korea","Japan","China","India",
+            "Thailand","Bangladesh","Egypt","France","Germany","Indonesia","Iraq","Italy",
+            "Ivory Coast","Kenya","Lebanon","Mexico","Morocco","Nigeria","Pakistan",
+            "Philippines","Russia","Saudi Arabia","South Africa","Spain","Syria",
+            "Malaysia","Turkey","Other"];
+        var languages = ["Original Audio","English dub","French dub","Hindi dub","Bengali dub",
+            "Urdu dub","Punjabi dub","Tamil dub","Telugu dub","Malayalam dub","Kannada dub",
+            "Arabic dub","Arabic sub","Tagalog dub","Indonesian dub","Russian dub",
+            "Kurdish sub","Spanish dub","Spanish sub","SpanishLatam dub"];
+
+        function options(label, values) {
+            var out = [{ type_name: "SelectOption", name: label, value: "" }];
+            for (var i = 0; i < values.length; i++) {
+                out.push({ type_name: "SelectOption", name: values[i], value: values[i] });
+            }
+            return out;
+        }
+
+        var years = [];
+        var current = new Date().getFullYear();
+        for (var y = current + 1; y >= 2020; y--) years.push(String(y));
+        years.push("2010s", "2000s", "1990s", "1980s", "Other");
+
         return [
             {
                 type_name: "SelectFilter",
-                name: "Type",
+                name: "Catalogue",
                 state: 0,
                 values: [
-                    { type_name: "SelectOption", name: "Tout",       value: "" },
-                    { type_name: "SelectOption", name: "Film",       value: "1" },
-                    { type_name: "SelectOption", name: "S\u00E9rie", value: "2" },
-                    { type_name: "SelectOption", name: "Anime",      value: "5" },
-                    { type_name: "SelectOption", name: "Animation",  value: "4" }
+                    { type_name: "SelectOption", name: "Tout",          value: "" },
+                    { type_name: "SelectOption", name: "Films",         value: "1" },
+                    { type_name: "SelectOption", name: "Séries",        value: "2" },
+                    { type_name: "SelectOption", name: "Anime",         value: "1006" },
+                    { type_name: "SelectOption", name: "Shorts",        value: "7" },
+                    { type_name: "SelectOption", name: "Kids",          value: "1001" },
+                    { type_name: "SelectOption", name: "Nollywood",     value: "1003" },
+                    { type_name: "SelectOption", name: "Musique",       value: "6" },
+                    { type_name: "SelectOption", name: "Éducation",     value: "5" }
                 ]
             },
             {
                 type_name: "SelectFilter",
                 name: "Genre",
                 state: 0,
-                values: [
-                    { type_name: "SelectOption", name: "Tous",          value: "" },
-                    { type_name: "SelectOption", name: "Action",        value: "Action" },
-                    { type_name: "SelectOption", name: "Aventure",      value: "Adventure" },
-                    { type_name: "SelectOption", name: "Animation",     value: "Animation" },
-                    { type_name: "SelectOption", name: "Biographie",    value: "Biography" },
-                    { type_name: "SelectOption", name: "Com\u00E9die",  value: "Comedy" },
-                    { type_name: "SelectOption", name: "Crime",         value: "Crime" },
-                    { type_name: "SelectOption", name: "Documentaire",  value: "Documentary" },
-                    { type_name: "SelectOption", name: "Drame",         value: "Drama" },
-                    { type_name: "SelectOption", name: "Fantastique",   value: "Fantasy" },
-                    { type_name: "SelectOption", name: "Histoire",      value: "History" },
-                    { type_name: "SelectOption", name: "Horreur",       value: "Horror" },
-                    { type_name: "SelectOption", name: "Musique",       value: "Music" },
-                    { type_name: "SelectOption", name: "Myst\u00E8re", value: "Mystery" },
-                    { type_name: "SelectOption", name: "Romance",       value: "Romance" },
-                    { type_name: "SelectOption", name: "Sci-Fi",        value: "Sci-Fi" },
-                    { type_name: "SelectOption", name: "Sport",         value: "Sport" },
-                    { type_name: "SelectOption", name: "Thriller",      value: "Thriller" },
-                    { type_name: "SelectOption", name: "Guerre",        value: "War" },
-                    { type_name: "SelectOption", name: "Western",       value: "Western" }
-                ]
+                values: options("Tous", genres)
             },
             {
                 type_name: "SelectFilter",
                 name: "Pays",
                 state: 0,
-                values: [
-                    { type_name: "SelectOption", name: "Tous",       value: "" },
-                    { type_name: "SelectOption", name: "US",         value: "US" },
-                    { type_name: "SelectOption", name: "Cor\u00E9e", value: "KR" },
-                    { type_name: "SelectOption", name: "Japon",      value: "JP" },
-                    { type_name: "SelectOption", name: "Chine",      value: "CN" },
-                    { type_name: "SelectOption", name: "France",     value: "FR" },
-                    { type_name: "SelectOption", name: "UK",         value: "GB" },
-                    { type_name: "SelectOption", name: "Inde",       value: "IN" },
-                    { type_name: "SelectOption", name: "Nigeria",    value: "NG" },
-                    { type_name: "SelectOption", name: "Italie",     value: "IT" },
-                    { type_name: "SelectOption", name: "Allemagne",  value: "DE" },
-                    { type_name: "SelectOption", name: "Espagne",    value: "ES" },
-                    { type_name: "SelectOption", name: "Mexique",    value: "MX" },
-                    { type_name: "SelectOption", name: "Tha\u00EFlande", value: "TH" }
-                ]
+                values: options("Tous", countries)
+            },
+            {
+                type_name: "SelectFilter",
+                name: "Année",
+                state: 0,
+                values: options("Toutes", years)
+            },
+            {
+                type_name: "SelectFilter",
+                name: "Langue",
+                state: 0,
+                values: options("Toutes", languages)
             },
             {
                 type_name: "SelectFilter",
                 name: "Tri",
-                state: 0,
+                state: 1,
                 values: [
-                    { type_name: "SelectOption", name: "Populaire",   value: "0" },
-                    { type_name: "SelectOption", name: "R\u00E9cent", value: "1" },
-                    { type_name: "SelectOption", name: "Mieux not\u00E9", value: "2" }
+                    { type_name: "SelectOption", name: "Pour vous",     value: "ForYou" },
+                    { type_name: "SelectOption", name: "Récent",        value: "Latest" },
+                    { type_name: "SelectOption", name: "Mieux noté",    value: "Rating" }
                 ]
             }
         ];
