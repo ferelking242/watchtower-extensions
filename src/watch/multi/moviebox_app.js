@@ -7,7 +7,7 @@ const watchtowerSources = [{
     "typeSource": "single",
     "isManga": false,
     "itemType": 1,
-    "version": "3.7.0",
+    "version": "3.7.1",
     "login": false,
     "forYou": false,
     "dateFormat": "",
@@ -1471,6 +1471,24 @@ class DefaultExtension extends MProvider {
                     var season = seasons[si];
                     var seNum  = season.se || (si + 1);
                     var maxEp  = season.maxEp || 0;
+                    // Forme d'API plus récente : maxEp reste à 0 et le nombre
+                    // d'épisodes vit dans resolutions[].epNum (ou dans allEp).
+                    // Sans ce repli la fiche sortait avec zéro épisode et
+                    // l'application n'avait qu'une affiche à montrer.
+                    if (!maxEp) {
+                        var rs = season.resolutions || [];
+                        for (var ri = 0; ri < rs.length; ri++) {
+                            var rn = parseInt(rs[ri] && rs[ri].epNum, 10);
+                            if (rn > maxEp) maxEp = rn;
+                        }
+                    }
+                    if (!maxEp && season.allEp) {
+                        var epNums = String(season.allEp).match(/\d+/g) || [];
+                        for (var ni = 0; ni < epNums.length; ni++) {
+                            var en = parseInt(epNums[ni], 10);
+                            if (en > maxEp) maxEp = en;
+                        }
+                    }
                     for (var ep = 1; ep <= maxEp; ep++) {
                         chapters.push({
                             name:       "S" + seNum + " E" + ep,
@@ -1481,6 +1499,17 @@ class DefaultExtension extends MProvider {
                     }
                 }
             }
+        }
+        // Filet de sécurité : une fiche sans aucun épisode ne propose rien à
+        // lancer, l'application n'affiche alors que l'affiche. On expose au
+        // moins le flux direct pour que le bouton Lecture existe.
+        if (!chapters.length) {
+            chapters.push({
+                name:       "\u25B6 Regarder",
+                url:        JSON.stringify({ subjectId: realId, detailPath: realDp, se: 0, ep: 0, dub: prefLangCode }),
+                dateUpload: s.releaseDate || "",
+                scanlator:  prefLangCode + "|" + mbLangTag(prefLangCode)
+            });
         }
         var dirList    = s.directorList || s.directors || [];
         var dirName    = dirList.length > 0
@@ -1759,6 +1788,29 @@ class DefaultExtension extends MProvider {
         return out.join("\n");
     }
 
+    // L'API renvoie la bande-annonce (23 s, ~800 Ko) quand le flux complet
+    // n'est pas servi — titre absent du catalogue régional, droits manquants.
+    // La lire donnait l'impression que le lecteur affichait une image fixe.
+    async _isTrailerOnly(subjectId, detailPath, streams, hls) {
+        if ((hls && hls.length) || !streams || !streams.length) return false;
+        var st   = streams[0];
+        var size = parseInt(st.size, 10) || 0;
+        var dur  = parseInt(st.duration, 10) || 0;
+        if (!size || size > 3 * 1024 * 1024 || dur > 120) return false;
+        try {
+            var res = await new Client().get(
+                MB_H5_API + "/wefeed-h5api-bff/detail?detailPath=" + encodeURIComponent(detailPath || "")
+                    + (subjectId ? "&subjectId=" + encodeURIComponent(subjectId) : ""),
+                this._h(this._prefLang(), detailPath)
+            );
+            var j = JSON.parse(res.body);
+            var tv = j && j.data && j.data.subject && j.data.subject.trailer && j.data.subject.trailer.videoAddress;
+            return !!(tv && tv.url && tv.url === st.url);
+        } catch (_) {
+            return false;
+        }
+    }
+
     // ── Lecture vidéo ─────────────────────────────────────────────
     async getVideoList(url) {
         var payload;
@@ -1803,6 +1855,10 @@ class DefaultExtension extends MProvider {
         }
         var data = j.data;
         if (!data.hasResource) throw new Error("\u00C9pisode non disponible pour le moment.");
+        if (await this._isTrailerOnly(subjectId, detailPath, data.streams, data.hls)) {
+            throw new Error("Seule la bande-annonce est disponible pour ce titre : "
+                + "le flux complet est bloqu\u00E9 dans votre r\u00E9gion ou pas encore publi\u00E9.");
+        }
 
         var refHdrs   = { "Referer": detailPath ? (MB_ORIG + "/movies/" + detailPath) : MB_ORIG + "/" };
         var prefSub   = this._prefSub();
