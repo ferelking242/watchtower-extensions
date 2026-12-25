@@ -5661,7 +5661,7 @@
     "typeSource": "single",
     "itemType": 0,
     "version": "0.5.1",
-    "sourceCodeUrl": "https://cdn.jsdelivr.net/gh/ferelking242/watchtower-extensions@18f056a8b6f89c6a37a1379cbbf6c8bfb2225b5b/src/manga/en/mkissa.js",
+    "sourceCodeUrl": "https://cdn.jsdelivr.net/gh/ferelking242/watchtower-extensions@4381a8e53d6f2e3f9bc04bb5d62b9c27de9c6f41/src/manga/en/mkissa.js",
     "uiLayout": "ui-layouts/mkissa.json",
     "uiLayoutVersion": "1.1.0",
     "isManga": true,
