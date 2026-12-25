@@ -4127,7 +4127,7 @@
     "iconUrl": "https://raw.githubusercontent.com/ferelking242/watchtower-extensions/main/assets/icons/watch-1900000132.png",
     "typeSource": "single",
     "itemType": 1,
-    "version": "3.7.0",
+    "version": "3.7.1",
     "sourceCodeUrl": "https://cdn.jsdelivr.net/gh/ferelking242/watchtower-extensions@6c967b690eb99b0910eef8936ec9b35e9ce57a49/src/watch/multi/moviebox_app.js",
     "isManga": false,
     "isNsfw": false,
